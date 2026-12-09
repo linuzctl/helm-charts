@@ -16,7 +16,7 @@ dependencies:
   version: 29.40.3
 - name: gitlab-runner
   repository: oci://registry.gitlab.com/charts/charts.gitlab.io/release
-  version: 0.94.3
+  version: 0.95.2
 - name: nginx-ingress
   repository: ""
   version: '*.*.*'
@@ -41,5 +41,5 @@ dependencies:
 - name: ai-gateway
   repository: https://gitlab.com/api/v4/projects/gitlab-org%2fcharts%2fai-gateway-helm-chart/packages/helm/devel
   version: 0.15.3
-digest: sha256:3758c22afb8d98d1539820d223c3cc5d27430688781877e75251edd26a5d17c4
-generated: "2026-11-18T12:59:03.55511+01:00"
+digest: sha256:d0d51d66934575dee11c17e52735190a872d0674133862914f6720db81256976
+generated: "2026-12-08T09:38:52.527545Z"

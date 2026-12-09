@@ -29,7 +29,10 @@ function gen_random_bytes(){
 
 # Args: yaml file, search path
 function fetch_rails_value(){
-  local value=$(yq --prettyPrint --no-colors ".${2}" $1)
+  # Declared apart so yq's exit status survives. Bash clears `set -e` inside the
+  # caller's $(...), so the error has to be returned explicitly.
+  local value
+  value=$(yq --prettyPrint --no-colors ".${2}" $1) || return 1
 
   # Don't return null values
   if [ "${value}" != "null" ]; then echo "${value}"; fi
@@ -52,8 +55,13 @@ function label_secret(){
 function generate_secret_if_needed(){
   local secret_args=( "${@:2}")
   local secret_name=$1
+  local secret_json
 
-  if ! $(kubectl --namespace=$namespace get secret $secret_name > /dev/null 2>&1); then
+  # Read the Secret once. An API error stops the Job; only a Secret that does not exist
+  # reads as missing, so an error can never patch over an existing key.
+  secret_json=$(kubectl --namespace=$namespace get secret $secret_name --ignore-not-found -o json) || return 1
+
+  if [ -z "$secret_json" ]; then
     kubectl --namespace=$namespace create secret generic $secret_name ${secret_args[@]}
   else
     echo "secret \"$secret_name\" already exists."
@@ -64,9 +72,17 @@ function generate_secret_if_needed(){
       if [ -z "${from##*literal*}" ]; then
         local key=$(echo -n ${arg} | cut -d '=' -f2)
         local desiredValue=$(echo -n ${arg} | cut -d '=' -f3-)
-        local flags="--namespace=$namespace --allow-missing-template-keys=false"
 
-        if ! $(kubectl $flags get secret $secret_name -ojsonpath="{.data.${key}}" > /dev/null 2>&1); then
+        # Read the answer as a value: `yq -e` exits 1 both for false and for an error, such
+        # as an expression an older yq in a custom image does not support.
+        local has_key
+        has_key=$(echo "$secret_json" | KEY="$key" yq '.data // {} | has(strenv(KEY))') || return 1
+        if [ "$has_key" != "true" ] && [ "$has_key" != "false" ]; then
+          echo "ERROR: could not tell whether ${secret_name} holds ${key}; leaving it unchanged." >&2
+          return 1
+        fi
+
+        if [ "$has_key" = "false" ]; then
           echo "key \"${key}\" does not exist. patching it in."
 
           if [ "${desiredValue}" != "" ]; then

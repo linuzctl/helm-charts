@@ -2,6 +2,16 @@
 documentation](doc/development/changelog.md) for instructions on adding your own
 entry.
 
+## 10.6.4 (2026-12-08)
+
+### Fixed (1 change)
+
+- [Keep existing secrets when the shared-secrets Job cannot read them](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/b43bb306b4e8c1a57bb38c6519975df832c6cae9)
+
+### Changed (1 change)
+
+- [Update NGINX Ingress to 1.15.17-gitlab.0](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/9ccf0a9a4ef4b472bb64cfabf613caae6e5f880b)
+
 ## 10.6.3 (2026-11-26)
 
 ### Changed (1 change)
