@@ -109,9 +109,20 @@ Args: a manifest entry whose sole generator is of type railsSecrets.
 if [ -n "$env" ]; then
   rails_secret={{ .name | quote }}
 
-  # Fetch the values from the existing secret if it exists
-  if $(kubectl --namespace=$namespace get secret $rails_secret > /dev/null 2>&1); then
+  # Fetch the values from the existing secret if it exists. An API error stops the Job;
+  # only a Secret that does not exist reads as missing.
+  rails_secret_found=$(kubectl --namespace=$namespace get secret $rails_secret --ignore-not-found -o name)
+  if [ -n "$rails_secret_found" ]; then
     kubectl --namespace=$namespace get secret $rails_secret -o jsonpath="{.data.{{ $generator.key | replace "." "\\." }}}" | base64 --decode > secrets.yml
+    # Reading an empty value from a file in the wrong shape would replace every key.
+    if ! yq '.' secrets.yml > /dev/null; then
+      echo "ERROR: ${rails_secret} holds a {{ $generator.key }} that is not valid YAML; leaving it unchanged." >&2
+      exit 1
+    fi
+    if [ "$(yq ea '[.] | length' secrets.yml)" -gt 1 ]; then
+      echo "ERROR: ${rails_secret} holds a {{ $generator.key }} with more than one YAML document; leaving it unchanged." >&2
+      exit 1
+    fi
 {{- range $field := $fields }}
     {{ $field.path }}=$(fetch_rails_value secrets.yml "${env}.{{ $field.path }}")
 {{- end }}
@@ -142,15 +153,14 @@ stringData:
 {{-   if eq $field.shape "pem" }}
       {{ $field.path }}: |
 $(echo "${{"{"}}{{ $field.path }}}" | awk '{print "        " $0}')
-{{-   else if eq $field.shape "list" }}
-{{- /* Indent every line, not just the first. A rotated key list arrives from
-       fetch_rails_value as multi-line text, and a literal prefix here would leave the
-       second and later entries at column 0, producing YAML that kubectl rejects.
-       Same treatment as the pem branch above. */}}
+{{-   else }}
+{{- /* Indent every line, not just the first, for lists and strings alike. A rotated key
+       list arrives from fetch_rails_value as multi-line text, and a literal prefix here
+       would leave the second and later entries at column 0, producing YAML that kubectl
+       rejects. Writing a string on the next line keeps the same string, and keeps a list
+       that a newer chart wrote into a field this chart declares as a scalar. */}}
       {{ $field.path }}:
 $(echo "${{"{"}}{{ $field.path }}}" | awk '{print "        " $0}')
-{{-   else }}
-      {{ $field.path }}: ${{ $field.path }}
 {{-   end -}}
 {{- end }}
 EOF

@@ -50,7 +50,7 @@ global:
   edition: ee
 
   ## https://docs.gitlab.com/charts/charts/globals#gitlab-version
-  gitlabVersion: "19.6.2"
+  gitlabVersion: "19.6.3"
 
   ## https://docs.gitlab.com/charts/charts/globals#application-resource
   application:
@@ -1233,8 +1233,8 @@ nginx-ingress: &nginx-ingress
     image:
       registry: registry.gitlab.com
       image: gitlab-org/cloud-native/charts/gitlab-ingress-nginx/controller
-      tag: v1.15.16-gitlab.1
-      digest: "sha256:a0c4e359a2b78e545171eb0b2663d8d941cea3b00f9f4bbfb276cf07ce0b05ff"
+      tag: v1.15.17-gitlab.0
+      digest: "sha256:3feac0c492dc185231a3d978356c561328c2c1246ff2d582a7aa2f00a3f5fb1f"
     addHeaders:
       Referrer-Policy: strict-origin-when-cross-origin
     config: &nginx-ingress-controller-config
@@ -1852,6 +1852,11 @@ gatewayApiResources:
 ## Service discovery settings are under global.ai-gateway above.
 ai-gateway:
   install: false
+  ## AI Gateway image matching the GitLab version of this chart. The
+  ## ai-gateway subchart defaults to an older image, which lacks the flow
+  ## versions GitLab requests.
+  image:
+    tag: "self-hosted-v19.6.0-ee"
   ingress:
     enabled: false
   init:
