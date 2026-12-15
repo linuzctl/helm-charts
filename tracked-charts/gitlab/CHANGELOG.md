@@ -2,6 +2,10 @@
 documentation](doc/development/changelog.md) for instructions on adding your own
 entry.
 
+## 10.6.5 (2026-12-14)
+
+No changes.
+
 ## 10.6.4 (2026-12-08)
 
 ### Fixed (1 change)
