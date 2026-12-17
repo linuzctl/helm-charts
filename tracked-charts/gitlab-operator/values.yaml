@@ -22,19 +22,42 @@ fullnameOverride: ""
 #     value: "example"
 extraEnv: []
 
-# bridge.enabled registers the v2alpha1 reconcilers (GitLabCore, Siphon, Orbit,
-# and GitLabSecrets) that Bridge drives, in an image built with the `bridge` tag.
-# Bridge itself runs only as the `kubectl bridge` plugin. It is disabled by
+# operatorUIReconcilers.enabled registers the v2alpha1 reconcilers (GitLabCore, Siphon, Orbit,
+# and GitLabSecrets) that the Operator UI drives, in an image built with the `operator_ui` tag.
+# The Operator UI itself runs only as the `kubectl gitlab-ui` plugin. It is disabled by
 # default.
-bridge:
+operatorUIReconcilers:
   enabled: false
 
-# dynamicChartPull configures how a GitLabCore pulls a GitLab chart version the
-# Operator image does not bundle. See doc/developer/gitlabcore.md. It applies
-# only when bridge.enabled is set, since GitLabCore runs only then.
+# v1beta1Reconciler.enabled registers the reconciler of the v1beta1 GitLab resource. It is
+# enabled by default. Set it to false for an Operator that manages no GitLab resource, such
+# as one that runs only the Operator UI reconcilers: the manager then watches neither GitLab
+# resources nor the objects they own. The GitLab validating webhook stays on either way.
+v1beta1Reconciler:
+  enabled: true
+
+# releaseManifest configures where the Operator reads the GitLab release manifest
+# from, which maps a GitLab version to its chart versions. It applies only when
+# operatorUIReconcilers.enabled is set. See doc/developer/gitlabcore.md.
+releaseManifest:
+  # url is an oci:// reference to the OCI artifact that holds the release
+  # manifest: oci://<registry>/<repository>, with an optional :<tag> or
+  # @<digest> (the tag latest without either). Empty reads the artifact GitLab
+  # publishes, oci://registry.gitlab.com/gitlab-org/release/manifests/released.
+  # Set it to read a mirror of the artifact, for example in an air-gapped
+  # cluster. A registry that serves plain HTTP also needs
+  # DYNAMIC_CHART_ALLOW_HTTP=true in extraEnv, which covers the chart registry
+  # as well.
+  url: ""
+
+# dynamicChartPull configures how a GitLabCore verifies the GitLab chart it pulls,
+# the only source it renders the chart from. See doc/developer/gitlabcore.md. It
+# applies only when operatorUIReconcilers.enabled is set, since GitLabCore runs
+# only then.
 dynamicChartPull:
-  # verify checks a pulled chart against its provenance file before it renders.
-  # Turn it off only for a mirror that serves no provenance files.
+  # verify checks a pulled chart against its provenance file, the provenance
+  # layer of its OCI artifact, before it renders. Turn it off only for a mirror
+  # that strips the provenance layers.
   verify: true
   # trustedKeys are the public keys a pulled chart may be signed with, one
   # ASCII-armored key or keyring (gpg --export --armor) per entry. They are
