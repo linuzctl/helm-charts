@@ -344,9 +344,10 @@ api:
   enabled: true
 
 
-# Disable metadata database by default
-# Please review the [feedback issue](https://gitlab.com/gitlab-org/gitlab/-/issues/423459)
-# and associated documentation before enabling this feature.
+# The metadata database is disabled by default. Legacy metadata storage is
+# deprecated, so enable the metadata database for new registries and import
+# existing ones. `enabled` accepts only `true` or `false`.
+# https://docs.gitlab.com/charts/charts/registry/metadata_database/
 # https://gitlab.com/gitlab-org/container-registry/-/blob/master/docs/configuration.md#database
 database:
   configure: false

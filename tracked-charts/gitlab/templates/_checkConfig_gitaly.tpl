@@ -110,3 +110,49 @@ gitaly:
 {{-   end -}}
 {{- end -}}
 {{/* END gitlab.checkConfig.gitaly.gpgSigning */}}
+
+{{/*
+Ensure that gitlab.gitaly.storagePathFormat is below the repository volume
+mount and has exactly one %s verb for the storage name. Quotes, backslashes,
+and control characters would break the TOML string and the shell script.
+The chart puts each storage name into the path, so the storage names must be
+plain path elements. This also keeps the names literal in the shell script.
+The value is not supported with Praefect.
+*/}}
+{{- define "gitlab.checkConfig.gitaly.storagePathFormat" -}}
+{{-   if $.Values.global.gitaly.enabled -}}
+{{-     with $.Values.gitlab.gitaly.storagePathFormat -}}
+{{-       if $.Values.global.praefect.enabled }}
+gitaly:
+    `gitlab.gitaly.storagePathFormat` is not supported with Praefect. Unset
+    `gitlab.gitaly.storagePathFormat`, or set `global.praefect.enabled` to false.
+{{-       end -}}
+{{-       if not (kindIs "string" .) }}
+gitaly:
+    `gitlab.gitaly.storagePathFormat` must be a string.
+    Current value: {{ . | toString | quote }}
+{{-       else -}}
+{{-         $pathChars := "[^%\"'\\\\[:cntrl:]]*" -}}
+{{-         $formatPattern := printf "^/home/git/repositories/%s%%s%s$" $pathChars $pathChars -}}
+{{-         if or (not (regexMatch $formatPattern .)) (contains "/../" (printf "%s/" .)) }}
+gitaly:
+    `gitlab.gitaly.storagePathFormat` must be an absolute path below
+    /home/git/repositories with exactly one `%s` for the storage name, and no
+    other `%`, quote, backslash, control character, or `..` path element.
+    Current value: {{ . | quote }}
+{{-         end -}}
+{{-       end -}}
+{{-       range (coalesce $.Values.gitlab.gitaly.internal.names $.Values.global.gitaly.internal.names) }}
+{{-         $name := toString . -}}
+{{-         if or (not (regexMatch "^[A-Za-z0-9._-]+$" $name)) (has $name (list "." "..")) }}
+gitaly:
+    When `gitlab.gitaly.storagePathFormat` is set, each storage name in
+    `gitlab.gitaly.internal.names`, or in `global.gitaly.internal.names` when
+    the first is not set, must contain only letters, digits, `.`, `_`, and
+    `-`, and must not be `.` or `..`. Current value: {{ . | quote }}
+{{-         end -}}
+{{-       end -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+{{/* END gitlab.checkConfig.gitaly.storagePathFormat */}}

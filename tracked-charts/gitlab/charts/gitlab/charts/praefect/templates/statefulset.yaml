@@ -61,6 +61,7 @@ spec:
       {{- if or .Values.serviceAccount.enabled .Values.global.serviceAccount.enabled }}
       serviceAccountName: {{ include "gitlab.serviceAccount.name" . }}
       {{- end }}
+      {{- include "gitlab.automountServiceAccountToken" . | nindent 6 }}
       containers:
         {{- include "gitlab.extraContainers" . | nindent 6 }}
       - name: {{ $.Chart.Name }}
@@ -93,11 +94,36 @@ spec:
           value: '{{ .Values.global.praefect.autoMigrate | int }}'
         - name: NTP_HOST
           value: '{{ .Values.global.praefect.ntpHost }}'
-        {{- include "gitlab.godebug.env" $ | nindent 8 }}
         {{- include "gitlab.tracing.env" . | nindent 8 }}
         {{- include "gitlab.extraEnv" . | nindent 8 }}
         {{- include "gitlab.extraEnvFrom" (dict "root" $ "local" .) | nindent 8 }}
         {{- include "gitlab.timeZone.env" . | nindent 8 }}
+        {{- if .Values.statefulset.startupProbe.enabled }}
+        startupProbe:
+          grpc:
+            port: {{ include "gitlab.praefect.internalPort" $ }}
+          initialDelaySeconds: {{ .Values.statefulset.startupProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.statefulset.startupProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.statefulset.startupProbe.timeoutSeconds }}
+          successThreshold: {{ .Values.statefulset.startupProbe.successThreshold }}
+          failureThreshold: {{ .Values.statefulset.startupProbe.failureThreshold }}
+        {{- end }}
+        livenessProbe:
+          grpc:
+            port: {{ include "gitlab.praefect.internalPort" $ }}
+          initialDelaySeconds: {{ ternary 0 .Values.statefulset.livenessProbe.initialDelaySeconds .Values.statefulset.startupProbe.enabled }}
+          periodSeconds: {{ .Values.statefulset.livenessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.statefulset.livenessProbe.timeoutSeconds }}
+          successThreshold: {{ .Values.statefulset.livenessProbe.successThreshold }}
+          failureThreshold: {{ .Values.statefulset.livenessProbe.failureThreshold }}
+        readinessProbe:
+          grpc:
+            port: {{ include "gitlab.praefect.internalPort" $ }}
+          initialDelaySeconds: {{ ternary 0 .Values.statefulset.readinessProbe.initialDelaySeconds .Values.statefulset.startupProbe.enabled }}
+          periodSeconds: {{ .Values.statefulset.readinessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.statefulset.readinessProbe.timeoutSeconds }}
+          successThreshold: {{ .Values.statefulset.readinessProbe.successThreshold }}
+          failureThreshold: {{ .Values.statefulset.readinessProbe.failureThreshold }}
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
         terminationMessagePath: /dev/termination-log

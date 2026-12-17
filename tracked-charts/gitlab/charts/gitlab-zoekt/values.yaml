@@ -17,6 +17,14 @@ indexStorage: 2Gi
 # Set a string (e.g. "my-class") to use a specific StorageClass, which will trigger dynamic provisioning with that specific class.
 indexStorageClassName: ""
 
+# -- Kubernetes cluster domain, used to build the Service and Pod FQDNs (for example, cluster.local).
+# When empty, the chart uses global.clusterDomain from the GitLab chart.
+# When both are empty, the chart uses the part of gateway.dnsResolver after the first ".svc."
+# (kube-dns.kube-system.svc.cluster.local gives cluster.local).
+# Set one of them when gateway.dnsResolver is not a single Service name of that form,
+# for example an IP address, a name with a port, or several resolvers.
+clusterDomain: ""
+
 replicas: 1
 image:
   pullPolicy: IfNotPresent
@@ -36,6 +44,12 @@ indexer:
     secretKey: '' # Please replace with your secretKey
     gitlabUrl: '' # Internal URL to connect to GitLab
     serviceUrl: '' # URL to reach Zoekt service
+  # -- Optional liveness probe fields merged into the probe (e.g. timeoutSeconds, periodSeconds, failureThreshold).
+  # Tuning fields only: httpGet and tcpSocket are chart-owned and dropped if set.
+  # Empty by default, which renders the same probe as before.
+  livenessProbe: {}
+  # -- Tuning fields only, merged into the readiness probe (chart-owned httpGet is dropped if set). Empty by default.
+  readinessProbe: {}
 webserver:
   image:
     repository: registry.gitlab.com/gitlab-org/build/cng/gitlab-zoekt
@@ -49,16 +63,31 @@ webserver:
   googleCloudProfiler:
     enabled: false
   environment: {}
+  # -- Optional liveness probe fields merged into the probe (e.g. timeoutSeconds, periodSeconds, failureThreshold).
+  # The webserver /healthz endpoint runs a real search over all loaded shards, so nodes with many
+  # shards may need a higher timeoutSeconds than the kubelet default of 1s.
+  # Tuning fields only: httpGet and tcpSocket are chart-owned and dropped if set.
+  # Empty by default, which renders the same probe as before.
+  livenessProbe: {}
+  # -- Tuning fields only, merged into the readiness probe (chart-owned httpGet is dropped if set). Empty by default.
+  readinessProbe: {}
 gateway:
   image:
     repository: nginx
-    tag: 1.25.5
+    tag: 1.30.7
     pullPolicy:  # will default to `image.pullPolicy`
   listen:
     port: 8080
   replicas: 1
   resources: {}
   securityContext: {}
+  # -- Optional liveness probe fields merged into the probe (e.g. timeoutSeconds, periodSeconds, failureThreshold).
+  # Applies to both the StatefulSet internal gateway container and the gateway Deployment.
+  # Tuning fields only: httpGet and tcpSocket are chart-owned and dropped if set.
+  # Empty by default, which renders the same probe as before.
+  livenessProbe: {}
+  # -- Tuning fields only, merged into the readiness probe (chart-owned httpGet is dropped if set). Empty by default.
+  readinessProbe: {}
   updateStrategy: # Update Strategy for Gateway Deployment
     type: RollingUpdate
     rollingUpdate:

@@ -56,15 +56,15 @@ grpcIngress:
         - ai-gateway.example.com
 
 # gRPC TLS proxy subchart
-# upstream.host must match the Helm release name (the AI Gateway service name).
+# upstream.host must be the Duo Workflow Service name, <fullname>-duo-workflow.
 # For example, if you install with: helm upgrade --install ai-gateway ...
-# then upstream.host should be "ai-gateway".
+# then upstream.host should be "ai-gateway-duo-workflow".
 grpc-tls-proxy:
   enabled: true
   port: 8443
   tlsSecretName: ai-gateway-tls
   upstream:
-    host: ai-gateway   # set to your Helm release name
+    host: ai-gateway-duo-workflow   # <fullname>-duo-workflow
     port: 50052
   # service.type defaults to ClusterIP — the ingress handles external exposure.
   # Override to LoadBalancer if you need to expose port 8443 directly

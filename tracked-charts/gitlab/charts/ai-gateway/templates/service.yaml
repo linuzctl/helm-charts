@@ -1,13 +1,18 @@
+{{- if eq (include "ai-gateway.legacyService.enabled" .) "true" }}
 apiVersion: v1
 kind: Service
 metadata:
   name: {{ include "ai-gateway.fullname" . }}
   labels:
     {{- include "ai-gateway.labels" . | nindent 4 }}
-  {{- with .Values.service.annotations }}
   annotations:
+    ai-gateway.gitlab.com/deprecated: "true"
+    ai-gateway.gitlab.com/deprecation-note: >-
+      Deprecated in 0.16.0 and removed in 0.17.0. Use {{ include "ai-gateway.api.fullname" . }}
+      {{- if .Values.duoWorkflow.enabled }} and {{ include "ai-gateway.duoWorkflow.fullname" . }}{{ end }}.
+    {{- with .Values.service.annotations }}
     {{- toYaml . | nindent 4 }}
-  {{- end }}
+    {{- end }}
 spec:
   type: {{ .Values.service.type }}
   ports:
@@ -31,3 +36,4 @@ spec:
     {{- end }}
   selector:
     {{- include "ai-gateway.selectorLabels" . | nindent 4 }}
+{{- end }}

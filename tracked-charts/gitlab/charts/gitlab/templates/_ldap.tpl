@@ -23,23 +23,32 @@ Usage example:
     ) }}
 */}}
 {{- define "gitlab.appConfig.ldap.servers.configuration" -}}
+{{- $config := omit $.config "password" -}}
+{{- if kindIs "map" $.config.bind_dn -}}
+{{-   $config = omit $config "bind_dn" -}}
+{{- end -}}
 {{- $.name }}:
-{{- toYaml (omit $.config "password") | replace "\r\n" "\n" | trimSuffix "\n" | nindent 2 -}}
-{{- if and $.config.password (not (kindIs "string" $.config.password ))}}
-  password: <%= File.read('/etc/gitlab/ldap/{{ $.name }}/password').strip.to_json %>
+{{- toYaml $config | replace "\r\n" "\n" | trimSuffix "\n" | nindent 2 -}}
+{{- /* password and bind_dn can be read from a Secret: a non-empty map with `secret` and optionally `key` */ -}}
+{{- range $key := list "bind_dn" "password" -}}
+{{-   $ref := get $.config $key -}}
+{{-   if and $ref (kindIs "map" $ref) }}
+  {{ $key }}: <%= File.read('/etc/gitlab/ldap/{{ $.name }}/{{ $key }}').strip.to_json %>
+{{-   end -}}
 {{- end -}}
 {{- end -}}{{/* gitlab.appConfig.ldap.servers.configuration */}}
 
 {{- define "gitlab.appConfig.ldap.servers.mountSecrets" -}}
 # mount secrets for LDAP
-{{- if .Values.global.appConfig.ldap.servers -}}
-{{-   range $name, $config := .Values.global.appConfig.ldap.servers -}}
-{{-     if and $config.password (not (kindIs "string" $config.password ))}}
+{{- range $name, $config := .Values.global.appConfig.ldap.servers -}}
+{{-   range $key := list "bind_dn" "password" -}}
+{{-     $ref := get $config $key -}}
+{{-     if and $ref (kindIs "map" $ref) }}
 - secret:
-    name: {{ $config.password.secret }}
+    name: {{ $ref.secret }}
     items:
-      - key: {{ default "password" $config.password.key }}
-        path: ldap/{{ $name }}/password
+      - key: {{ default $key $ref.key }}
+        path: ldap/{{ $name }}/{{ $key }}
 {{-     end -}}
 {{-   end -}}
 {{- end -}}

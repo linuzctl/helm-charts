@@ -165,6 +165,10 @@ backups:
     # ttlSecondsAfterFinished:
     safeToEvict: false
     restartPolicy: "OnFailure"
+    ## Opt in to setting automountServiceAccountToken on the CronJob Pod.
+    ## Unset by default, so the Pod keeps the Kubernetes default (the token mounts).
+    ## In 11.0 the CronJob will follow serviceAccount.automountServiceAccountToken.
+    # automountServiceAccountToken: false
     extraArgs: ""
     resources:
       # limits:
@@ -238,6 +242,10 @@ databaseReindex:
     # ttlSecondsAfterFinished:
     safeToEvict: false
     restartPolicy: "OnFailure"
+    ## Opt in to setting automountServiceAccountToken on the CronJob Pod.
+    ## Unset by default, so the Pod keeps the Kubernetes default (the token mounts).
+    ## In 11.0 the CronJob will follow serviceAccount.automountServiceAccountToken.
+    # automountServiceAccountToken: false
     resources:
       # limits:
       #  cpu: 1

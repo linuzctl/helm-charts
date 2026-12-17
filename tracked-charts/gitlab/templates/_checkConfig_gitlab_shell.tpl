@@ -30,3 +30,22 @@ gitlab-shell:
   Either disable metrics or set sshDaemon to "gitlab-sshd".
 {{-   end -}} 
 {{- end -}}
+{{/* END "gitlab.checkConfig.gitlabShell.metrics" */}}
+
+{{- define "gitlab.checkConfig.gitlabShell.metricsService" -}}
+{{- $shell := (index .Values "gitlab" "gitlab-shell") -}}
+{{/*
+The dedicated metrics Service is only rendered when
+"service.renderMetricsPort" is false. Its type and external traffic
+policy would otherwise be ignored without notice.
+*/}}
+{{-   $metricsType := dig "metrics" "type" "ClusterIP" $shell.service -}}
+{{-   $metricsPolicy := dig "metrics" "externalTrafficPolicy" "" $shell.service -}}
+{{-   if and $shell.metrics.enabled $shell.service.renderMetricsPort (or (ne $metricsType "ClusterIP") $metricsPolicy) }}
+gitlab-shell:
+  gitlab.gitlab-shell.service.metrics.type or gitlab.gitlab-shell.service.metrics.externalTrafficPolicy is set, but gitlab.gitlab-shell.service.renderMetricsPort is true.
+  The dedicated metrics service is only rendered when gitlab.gitlab-shell.service.renderMetricsPort is false.
+  Either set gitlab.gitlab-shell.service.renderMetricsPort to false or remove gitlab.gitlab-shell.service.metrics.type and gitlab.gitlab-shell.service.metrics.externalTrafficPolicy.
+{{-   end -}}
+{{- end -}}
+{{/* END "gitlab.checkConfig.gitlabShell.metricsService" */}}

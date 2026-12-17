@@ -78,10 +78,45 @@ Return the Redis write timeout.
 
 {{/*
 Return the user section of the Redis URI, if needed.
+
+When a cloud credentials provider (for example Microsoft Entra) is enabled, the
+identity is rendered as a dedicated `username:` field alongside the
+`credentials_provider` block, so it is omitted from the URL here to avoid
+producing a malformed userinfo section.
 */}}
 {{- define "gitlab.redis.url.user" -}}
 {{- include "gitlab.redis.configMerge" . -}}
+{{- if ne (include "gitlab.redis.credentialsProvider.enabled" .) "true" -}}
 {{ .redisMergedConfig.user }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Return "true" when a Redis cloud credentials provider is enabled for the current
+instance. Relies on redisMergedConfig already being populated by
+gitlab.redis.configMerge or gitlab.redis.selectedMergedConfig.
+*/}}
+{{- define "gitlab.redis.credentialsProvider.enabled" -}}
+{{- $cp := .redisMergedConfig.credentialsProvider | default dict -}}
+{{- if $cp.enabled -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+Render the credentials provider descriptor read by the Ruby consumers (Rails,
+mail_room, and GitLab Exporter). Relies on redisMergedConfig.
+*/}}
+{{- define "gitlab.redis.credentialsProvider.descriptor" -}}
+{{- $cp := .redisMergedConfig.credentialsProvider -}}
+provider: {{ $cp.provider | default "azure" | quote }}
+{{- if $cp.resource }}
+resource: {{ $cp.resource | quote }}
+{{- end }}
+{{- if $cp.clientId }}
+client_id: {{ $cp.clientId | quote }}
+{{- end }}
+{{- if $cp.objectId }}
+object_id: {{ $cp.objectId | quote }}
+{{- end }}
 {{- end -}}
 
 {{/*
@@ -184,6 +219,9 @@ sentinels:
 {{-     end -}}
 {{-   end -}}
 {{- $_ := set $.redisMergedConfig "database" (default 0 .Values.global.redis.database) -}}
+{{- if and (not (hasKey $.redisMergedConfig "credentialsProvider")) (hasKey $.Values.global.redis "credentialsProvider") -}}
+{{-   $_ := set $.redisMergedConfig "credentialsProvider" $.Values.global.redis.credentialsProvider -}}
+{{- end -}}
 {{- range $key := keys $.Values.global.redis.auth -}}
 {{-   if not (hasKey $.redisMergedConfig.password $key) -}}
 {{-     $_ := set $.redisMergedConfig.password $key (index $.Values.global.redis.auth $key) -}}

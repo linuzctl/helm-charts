@@ -72,6 +72,88 @@ image repository.
 {{- end -}}
 
 {{/*
+Returns the image providing the alternate assets for Workhorse.
+
+Defaults to the Workhorse image of `workhorse.altAssets.version`.
+
+Usage:
+{{ include "webservice.workhorse.altAssets.image" (dict "root" $ "local" .) }}
+*/}}
+{{- define "webservice.workhorse.altAssets.image" -}}
+{{- $altAssets := .local.workhorse.altAssets -}}
+{{- $repository := coalesce $altAssets.image.repository .root.Values.workhorse.image (include "workhorse.repository" .root) -}}
+{{- $tag := coalesce $altAssets.image.tag (include "gitlab.parseAppVersion" (dict "appVersion" ($altAssets.version | toString) "prepend" "true")) -}}
+{{ $repository }}:{{ $tag }}{{ include "gitlab.image.tagSuffix" .root }}
+{{- end -}}
+
+{{/*
+Returns the pull policy for the alternate assets image.
+*/}}
+{{- define "webservice.workhorse.altAssets.pullPolicy" -}}
+{{- coalesce .local.workhorse.altAssets.image.pullPolicy .root.Values.image.pullPolicy .root.Values.global.image.pullPolicy "IfNotPresent" -}}
+{{- end -}}
+
+{{/*
+Returns the init container copying the alternate assets into an emptyDir.
+Only rendered when `workhorse.altAssets.mode` is `copy`.
+*/}}
+{{- define "webservice.workhorse.altAssets.initContainer" -}}
+{{- $altAssets := .local.workhorse.altAssets -}}
+{{- if and $altAssets.enabled (eq $altAssets.mode "copy") }}
+- name: copy-alt-assets
+  image: {{ include "webservice.workhorse.altAssets.image" . }}
+  imagePullPolicy: {{ include "webservice.workhorse.altAssets.pullPolicy" . }}
+  {{- include "gitlab.init.containerSecurityContext" .root | indent 2 }}
+  command:
+    - cp
+    - -R
+    - /srv/gitlab/public/assets
+    - {{ $altAssets.mountPath }}/
+  volumeMounts:
+    - name: workhorse-alt-assets
+      mountPath: {{ $altAssets.mountPath }}
+  resources:
+    {{- toYaml $altAssets.copy.resources | nindent 4 }}
+{{- end }}
+{{- end -}}
+
+{{/*
+Returns the Workhorse volume mount for the alternate assets.
+*/}}
+{{- define "webservice.workhorse.altAssets.volumeMount" -}}
+{{- $altAssets := .local.workhorse.altAssets -}}
+{{- if $altAssets.enabled }}
+{{-   if eq $altAssets.mode "imageVolume" }}
+- name: workhorse-alt-assets
+  mountPath: {{ $altAssets.mountPath }}/assets
+  subPath: srv/gitlab/public/assets
+  readOnly: true
+{{-   else }}
+- name: workhorse-alt-assets
+  mountPath: {{ $altAssets.mountPath }}
+  readOnly: true
+{{-   end }}
+{{- end }}
+{{- end -}}
+
+{{/*
+Returns the volume holding the alternate assets.
+*/}}
+{{- define "webservice.workhorse.altAssets.volume" -}}
+{{- $altAssets := .local.workhorse.altAssets -}}
+{{- if $altAssets.enabled }}
+- name: workhorse-alt-assets
+{{-   if eq $altAssets.mode "imageVolume" }}
+  image:
+    reference: {{ include "webservice.workhorse.altAssets.image" . }}
+    pullPolicy: {{ include "webservice.workhorse.altAssets.pullPolicy" . }}
+{{-   else }}
+  {{- include "gitlab.volume.emptyDir" $altAssets.copy.emptyDir | nindent 2 }}
+{{-   end }}
+{{- end }}
+{{- end -}}
+
+{{/*
 Returns the webservice image depending on the value of global.edition.
 
 Used to switch the deployment from Enterprise Edition (default) to Community
@@ -270,11 +352,12 @@ Return the workhorse redis configuration.
 {{-   $_ := set $ "redisConfigName" "workhorse" }}
 {{- end }}
 {{- include "gitlab.redis.selectedMergedConfig" . -}}
+{{- $credentialsProviderEnabled := eq (include "gitlab.redis.credentialsProvider.enabled" .) "true" }}
 [redis]
 DB = {{ .redisMergedConfig.database }}
 {{- if not .redisMergedConfig.sentinels }}
 {{- $userinfo := "" }}
-{{- if .redisMergedConfig.user }}
+{{- if and .redisMergedConfig.user (not $credentialsProviderEnabled) }}
 {{- $userinfo = printf "%s@" .redisMergedConfig.user }}
 {{- end }}
 URL = "{{ template "gitlab.redis.scheme" $ }}://{{ $userinfo }}{{ template "gitlab.redis.host" $ }}:{{ template "gitlab.redis.port" $ }}"
@@ -282,7 +365,7 @@ URL = "{{ template "gitlab.redis.scheme" $ }}://{{ $userinfo }}{{ template "gitl
 SentinelMaster = "{{ template "gitlab.redis.host" $ }}"
 Sentinel = [ {{ template "gitlab.redis.workhorse.sentinel-list" $ }} ]
 {{- end }}
-{{- if .redisMergedConfig.password.enabled }}
+{{- if and .redisMergedConfig.password.enabled (not $credentialsProviderEnabled) }}
 {{-   $passwordPath := printf "%s-password" (default "redis" .redisConfigName) }}
 Password = {% file.Read "/etc/gitlab/redis/{{ $passwordPath }}" | strings.TrimSpace | data.ToJSON %}
 {{- end }}
@@ -294,6 +377,28 @@ SentinelUsername = {{ . | quote }}
 {{- end }}
 {{- include "gitlab.workhorse.redis.tls" . }}
 {{- include "gitlab.workhorse.sentinel.tls" . }}
+{{- if and $credentialsProviderEnabled (not .redisMergedConfig.sentinels) }}
+{{-   $cp := .redisMergedConfig.credentialsProvider }}
+{{-   $azure := $cp.azure | default dict }}
+
+[redis.credentials_provider]
+provider = "{{ $cp.provider | default "azure" }}"
+
+[redis.credentials_provider.azure]
+{{-   if $azure.authType }}
+auth_type = "{{ $azure.authType }}"
+{{-   end }}
+{{-   if $cp.clientId }}
+client_id = "{{ $cp.clientId }}"
+{{-   else }}
+{{-     with ($cp.objectId | default .redisMergedConfig.user) }}
+object_id = "{{ . }}"
+{{-     end }}
+{{-   end }}
+{{-   if $cp.scope }}
+scope = "{{ $cp.scope }}"
+{{-   end }}
+{{- end }}
 {{- $_ := set . "redisConfigName" "" }}
 {{- end -}}
 

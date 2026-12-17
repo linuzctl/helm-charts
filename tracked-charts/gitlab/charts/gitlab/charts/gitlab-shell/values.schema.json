@@ -505,6 +505,10 @@
           "title": "Service internal port",
           "type": "number"
         },
+        "renderMetricsPort": {
+          "title": "Render the metrics port onto the main service instead of a dedicated metrics service",
+          "type": "boolean"
+        },
         "loadBalancerIP": {
           "title": "IP address to assign to LoadBalancer",
           "type": "string"
@@ -516,6 +520,28 @@
         "loadBalancerSourceRanges": {
           "title": "List of IP CIDRs allowed access to LoadBalancer",
           "type": "array"
+        },
+        "metrics": {
+          "title": "Configuration of the metrics service",
+          "type": "object",
+          "properties": {
+            "type": {
+              "title": "Type of the metrics service",
+              "type": "string",
+              "enum": [
+                "ClusterIP",
+                "LoadBalancer"
+              ]
+            },
+            "externalTrafficPolicy": {
+              "title": "External traffic policy of the metrics service",
+              "type": "string",
+              "enum": [
+                "Cluster",
+                "Local"
+              ]
+            }
+          }
         },
         "name": {
           "title": "Name of the service",

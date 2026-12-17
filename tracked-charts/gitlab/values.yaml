@@ -50,7 +50,7 @@ global:
   edition: ee
 
   ## https://docs.gitlab.com/charts/charts/globals#gitlab-version
-  gitlabVersion: "19.6.4"
+  gitlabVersion: "19.7.0"
 
   ## https://docs.gitlab.com/charts/charts/globals#application-resource
   application:
@@ -199,6 +199,19 @@ global:
     # port: 6379
     # database: 0
     # user: webservice
+    ## Authenticate to a managed Redis with a short-lived, rotating token
+    ## (for example Microsoft Entra) instead of a static password. Requires
+    ## `scheme: rediss`. Set `user` to the identity's object (principal) ID.
+    ## https://docs.gitlab.com/charts/charts/globals#redis-credentials-provider
+    # credentialsProvider:
+    #   enabled: false
+    #   provider: azure
+    #   resource: https://redis.azure.com            # Rails, mail_room, and GitLab Exporter
+    #   scope: https://redis.azure.com/.default       # Workhorse and KAS
+    #   clientId:                                     # Optional: identity to use, for all components
+    #   objectId:                                     # Optional: managed identity through IMDS; on Kubernetes use clientId
+    #   azure:
+    #     authType:                                   # "", default, or managed_identity
     # sentinels:
     #   - host:
     #     port:
@@ -362,6 +375,9 @@ global:
       report_only: true
       # directives: {}
 
+    ## https://docs.gitlab.com/administration/settings/embedded-content/#add-or-replace-embed-providers
+    iframeProviders: {}
+
     ## https://docs.gitlab.com/charts/charts/globals#gravatarlibravatar-settings
     gravatar:
       plainUrl:
@@ -435,6 +451,10 @@ global:
     ciCatalogBundles:
       enabled: false
       bucket: gitlab-ci-catalog-bundles
+      connection: {}
+    duoSessionCapsules:
+      enabled: false
+      bucket: gitlab-duo-session-capsules
       connection: {}
     dependencyProxy:
       enabled: false
@@ -1233,8 +1253,8 @@ nginx-ingress: &nginx-ingress
     image:
       registry: registry.gitlab.com
       image: gitlab-org/cloud-native/charts/gitlab-ingress-nginx/controller
-      tag: v1.15.17-gitlab.0
-      digest: "sha256:3feac0c492dc185231a3d978356c561328c2c1246ff2d582a7aa2f00a3f5fb1f"
+      tag: v1.15.20-gitlab.0
+      digest: "sha256:11b2c6a89d8f47965d93f055d80bb101c9b7a77e74378f33397437cb72acb7a9"
     addHeaders:
       Referrer-Policy: strict-origin-when-cross-origin
     config: &nginx-ingress-controller-config
@@ -1379,6 +1399,13 @@ prometheus:
       enabled: false
   server:
     retention: 15d
+    # Keep the PVC, and the metrics on it, when the subchart is disabled or
+    # the release is uninstalled. Delete the PVC manually to reclaim the storage.
+    # Helm reads the annotation from the PVC in the cluster: upgrade the chart
+    # before you set `install: false`, or add the annotation to the PVC first.
+    persistentVolume:
+      annotations:
+        helm.sh/resource-policy: keep
     strategy:
       type: Recreate
     containerSecurityContext:
@@ -1847,16 +1874,18 @@ gatewayApiResources:
           endpointConfig: {}
 
 ## Installation & configuration of ai-gateway
-## The ai-gateway chart deploys a single pod serving both the HTTP API
-## (for AI features like code suggestions) and the gRPC duo-workflow-service.
+## The ai-gateway chart deploys the HTTP API (for AI features like code suggestions)
+## and the gRPC duo-workflow-service as separate Deployments, each with its own Service:
+## <release>-ai-gateway-api and <release>-ai-gateway-duo-workflow (port 50052).
 ## Service discovery settings are under global.ai-gateway above.
 ai-gateway:
   install: false
-  ## AI Gateway image matching the GitLab version of this chart. The
-  ## ai-gateway subchart defaults to an older image, which lacks the flow
-  ## versions GitLab requests.
-  image:
-    tag: "self-hosted-v19.6.0-ee"
+  ## The combined <release>-ai-gateway Service is deprecated and removed in ai-gateway
+  ## chart 0.17.0. While enabled, the API pod also runs duo-workflow-service and the
+  ## Gateway API routes use this Service. Set false once GitLab Duo uses the new Services.
+  ## https://docs.gitlab.com/charts/charts/ai-gateway/#move-to-the-separate-ai-gateway-services
+  # legacyService:
+  #   enabled: true
   ingress:
     enabled: false
   init:

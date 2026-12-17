@@ -1,8 +1,3 @@
-{{- $aigwSigningKeySecret := (include "ai-gateway.aigwSigningKey.secret" .) -}}
-{{- $aigwValidationKeySecret := (include "ai-gateway.aigwValidationKey.secret" .) -}}
-{{- $duoWorkflowSigningKeySecret := (include "ai-gateway.duoWorkflowSigningKey.secret" .) -}}
-{{- $duoWorkflowValidationKeySecret := (include "ai-gateway.duoWorkflowValidationKey.secret" .) -}}
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -34,30 +29,18 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
-      {{- $imagePullSecrets := include "ai-gateway.imagePullSecrets" . }}
-      {{- if $imagePullSecrets }}
-      imagePullSecrets:
-        {{- $imagePullSecrets | trim | nindent 8 }}
-      {{- end }}
-      serviceAccountName: {{ include "ai-gateway.serviceAccountName" . }}
-      securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      {{- $certInit := include "gitlab.certificates.initContainer" . }}
-      {{- if $certInit }}
-      initContainers:
-        {{- $certInit | nindent 8 }}
-      {{- end }}
+      {{- include "ai-gateway.pod.common" . | nindent 6 }}
       containers:
         - name: {{ .Chart.Name }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          image: "{{ .Values.image.repository }}:{{ include "ai-gateway.imageTag" . }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: api
               containerPort: {{ .Values.api.port }}
               protocol: TCP
-            {{- if .Values.duoWorkflow.enabled }}
+            {{- if and (eq (include "ai-gateway.legacyService.enabled" .) "true") .Values.duoWorkflow.enabled }}
             - name: grpc
               containerPort: {{ .Values.duoWorkflow.port }}
               protocol: TCP
@@ -68,123 +51,17 @@ spec:
             {{- toYaml .Values.readinessProbe | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          volumeMounts:
-          {{- if .Values.tls.secretName }}
-            - name: ai-gateway-tls
-              mountPath: /etc/ssl/ai-gateway
-              readOnly: true
-          {{- end }}
-          {{- with .Values.volumeMounts }}
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-            {{- include "gitlab.certificates.volumeMount" . | nindent 12 }}
-          envFrom:
-            - configMapRef:
-                name: {{ template "ai-gateway.fullname" . }}
-            {{- range .Values.extraConfigMapRefs }}
-            - configMapRef:
-                name: {{ .name }}
-            {{- end }}
-            - secretRef:
-                name: {{ template "ai-gateway.fullname" . }}
-            {{- range .Values.extraSecretRefs }}
-            - secretRef:
-                name: {{ .name }}
-            {{- end }}
+          {{- include "ai-gateway.container.volumeMounts" . | nindent 10 }}
+          {{- include "ai-gateway.container.envFrom" . | nindent 10 }}
           env:
-          {{- if (.Values.anthropicApiKey).secretKeyRef }}
-            - name: ANTHROPIC_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ required "anthroic key secret name is required" .Values.anthropicApiKey.secretKeyRef.name }}
-                  key: {{ required "anthroic key secret key is required" .Values.anthropicApiKey.secretKeyRef.key }}
-          {{- end }}
-          {{- if ((.Values.vertexTextModel).jsonKey).secretKeyRef }}
-            - name: AIGW_VERTEX_TEXT_MODEL__JSON_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ required "vertexTextModel json key secret name is required" .Values.vertexTextModel.jsonKey.secretKeyRef.name }}
-                  key: {{ required "vertexTextModel json key secret key is required" .Values.vertexTextModel.jsonKey.secretKeyRef.key }}
-          {{- end }}
-          {{- if $aigwSigningKeySecret }}
-            - name: AIGW_SELF_SIGNED_JWT__SIGNING_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ required "aigwSigningKey secret name is required" ( include "ai-gateway.aigwSigningKey.secret" . ) }}
-                  key: {{ required "aigwSigningKey secret key is required" ( include "ai-gateway.aigwSigningKey.key" . ) }}
-          {{- else }}
-            - name: AIGW_SELF_SIGNED_JWT__SIGNING_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "ai-gateway.fullname" . }}-jwt-keys
-                  key: aigwSigningKey
-          {{- end }}
-          {{- if $aigwValidationKeySecret }}
-            - name: AIGW_SELF_SIGNED_JWT__VALIDATION_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ required "aigwValidationKey secret name is required" ( include "ai-gateway.aigwValidationKey.secret" . ) }}
-                  key: {{ required "aigwValidationKey secret key is required" ( include "ai-gateway.aigwValidationKey.key" . ) }}
-          {{- else }}
-            - name: AIGW_SELF_SIGNED_JWT__VALIDATION_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "ai-gateway.fullname" . }}-jwt-keys
-                  key: aigwValidationKey
-          {{- end }}
-          {{- if $duoWorkflowSigningKeySecret }}
-            - name: DUO_WORKFLOW_SELF_SIGNED_JWT__SIGNING_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ required "duoWorkflowSigningKey secret name is required" ( include "ai-gateway.duoWorkflowSigningKey.secret" . ) }}
-                  key: {{ required "duoWorkflowSigningKey secret key is required" ( include "ai-gateway.duoWorkflowSigningKey.key" . ) }}
-          {{- else }}
-            - name: DUO_WORKFLOW_SELF_SIGNED_JWT__SIGNING_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "ai-gateway.fullname" . }}-jwt-keys
-                  key: duoWorkflowSigningKey
-          {{- end }}
-          {{- if $duoWorkflowValidationKeySecret }}
-            - name: DUO_WORKFLOW_SELF_SIGNED_JWT__VALIDATION_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ required "duoWorkflowValidationKey secret name is required" ( include "ai-gateway.duoWorkflowValidationKey.secret" . ) }}
-                  key: {{ required "duoWorkflowValidationKey secret key is required" ( include "ai-gateway.duoWorkflowValidationKey.key" . ) }}
-          {{- else }}
-            - name: DUO_WORKFLOW_SELF_SIGNED_JWT__VALIDATION_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "ai-gateway.fullname" . }}-jwt-keys
-                  key: duoWorkflowValidationKey
-          {{- end }}
-          {{/* extraEnvironmentVariables must be last in the env list so that
-               user-provided values take precedence over chart-managed values. */}}
-          {{- with .Values.extraEnvironmentVariables }}
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
+            - name: ENABLE_DUO_WORKFLOW_SERVICE
+              {{- if and (eq (include "ai-gateway.legacyService.enabled" .) "true") .Values.duoWorkflow.enabled }}
+              value: "true"
+              {{- else }}
+              value: ""
+              {{- end }}
+            {{- include "ai-gateway.container.env" . | trim | nindent 12 }}
         {{- with .Values.sidecars }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-      volumes:
-      {{- with .Values.tls.secretName }}
-        - name: ai-gateway-tls
-          secret:
-            secretName: {{ . }}
-      {{- end }}
-      {{- with .Values.volumes }}
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-        {{- include "gitlab.certificates.volumes" . | nindent 8 }}
-      {{- with .Values.nodeSelector }}
-      nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.affinity }}
-      affinity:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.tolerations }}
-      tolerations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "ai-gateway.pod.volumesAndPlacement" . | nindent 6 }}

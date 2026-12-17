@@ -86,7 +86,6 @@ spec:
               value: '/etc/gitlab-ssh-host-keys'
             - name: SSH_DAEMON
               value: {{ .Values.sshDaemon | quote }}
-            {{- include "gitlab.godebug.env" $ | nindent 12 }}
             {{- include "gitlab.extraEnv" . | nindent 12 }}
             {{- include "gitlab.extraEnvFrom" (dict "root" $ "local" .) | nindent 12 }}
             {{- include "gitlab.timeZone.env" . | nindent 12 }}
@@ -117,21 +116,17 @@ spec:
             {{- end }}
             {{- include "gitlab.extraVolumeMounts" . | nindent 12 }}
             {{- include "gitlab.certificates.volumeMount" . | nindent 12 }}
+          {{- if eq .Values.sshDaemon "gitlab-sshd" }}
           livenessProbe:
-            {{- if eq .Values.sshDaemon "gitlab-sshd" }}
             httpGet:
               port: {{ .Values.metrics.port }}
               path: /health
-            {{- else }}
-            exec:
-              command:
-              - /scripts/healthcheck
-            {{- end }}
             initialDelaySeconds: {{ .Values.deployment.livenessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.deployment.livenessProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.deployment.livenessProbe.timeoutSeconds }}
             successThreshold: {{ .Values.deployment.livenessProbe.successThreshold }}
             failureThreshold: {{ .Values.deployment.livenessProbe.failureThreshold }}
+          {{- end }}
           readinessProbe:
             {{- if eq .Values.sshDaemon "gitlab-sshd"}}
             httpGet:

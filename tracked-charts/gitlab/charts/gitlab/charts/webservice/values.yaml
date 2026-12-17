@@ -250,8 +250,15 @@ puma:
   threads:
     min: 4
     max: 4
+  # When true, GitLab does not enforce workerMaxMemory but still restarts
+  # workers whose unique memory grows beyond a multiple of the primary's.
   disableWorkerKiller: true
-  # workerMaxMemory: 1024 # in MB units
+  # Per-worker RSS limit in MiB, used when disableWorkerKiller is false.
+  # Unset uses the GitLab default, which depends on the GitLab version. See
+  # https://docs.gitlab.com/administration/operations/puma/#tuning-memory-use
+  # RSS includes memory shared with the Puma primary process, so values below
+  # the RSS of an idle worker restart workers continuously.
+  # workerMaxMemory:
   bindIp6: true
   controlPort: 9293
 
@@ -314,6 +321,7 @@ workhorse:
   keywatcher: true
   # trustedCIDRsForPropagation: ["127.0.0.1/32"]
   # trustedCIDRsForXForwardedFor: ["127.0.0.1/32"]
+  # trustedForwardedHosts: ["gitlab.example.com"]
   sentryDSN: ""
   extraArgs: ""
   logFormat: json # valid: (json, structured, text)
@@ -330,12 +338,6 @@ workhorse:
   # shutdownTimeout:
   # image: registry.gitlab.com/gitlab-org/build/cng/gitlab-workhorse-ee
   startupProbe: {}
-  livenessProbe:
-    initialDelaySeconds: 20
-    periodSeconds: 60
-    timeoutSeconds: 30
-    successThreshold: 1
-    failureThreshold: 3
   readinessProbe:
     initialDelaySeconds: 0
     periodSeconds: 10
@@ -389,6 +391,33 @@ workhorse:
     interval: 180
     maxRequests: 1
     consecutiveFailures: 5
+  # Serve the static assets of another GitLab version as a fallback for `/assets/`.
+  # Used during zero-downtime upgrades, so that Pods of either version can serve
+  # assets referenced by pages rendered by the other version.
+  # See doc/installation/upgrade.md.
+  altAssets:
+    enabled: false
+    # GitLab version whose assets are served as a fallback, for example `19.4.0`.
+    version: ""
+    # copy: an init container copies the assets into an emptyDir.
+    # imageVolume: mount the assets with a Kubernetes image volume (Kubernetes 1.33+,
+    #   needs the ImageVolume feature gate and a container runtime that supports it).
+    mode: copy
+    mountPath: /srv/gitlab/alt-public
+    # Defaults to the Workhorse image of `version`.
+    image: {}
+      # repository:
+      # tag:
+      # pullPolicy:
+    copy:
+      # The copied assets use node-local disk in each Pod. Their size depends on the
+      # GitLab version: measure it with `du -sh /srv/gitlab/public/assets` in the
+      # Workhorse image of `version`. See doc/charts/gitlab/webservice/_index.md.
+      emptyDir: {}
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
 
 psql: {}
   # port: 5432
@@ -520,6 +549,9 @@ global:
       proxy_download: true
       bucket:
       connection: {}
+      # cdn:
+      #   secret:
+      #   key:
     ldap:
       servers: {}
       # 'main' is the GitLab 'provider ID' of this LDAP server

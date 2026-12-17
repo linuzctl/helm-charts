@@ -89,17 +89,15 @@ spec:
             {{- include "gitlab.extraVolumeMounts" . | nindent 12 }}
             {{- include "gitlab.certificates.volumeMount" . | nindent 12 }}
           livenessProbe:
-            exec:
-              command:
-                - pgrep
-                - -f
-                - gitlab-exporter
+            httpGet:
+              path: /-/liveness
+              port: http-metrics
+              scheme: {{ .Values.tls.enabled | ternary "HTTPS" "HTTP" }}
           readinessProbe:
-            exec:
-              command:
-                - pgrep
-                - -f
-                - gitlab-exporter
+            httpGet:
+              path: /-/readiness
+              port: http-metrics
+              scheme: {{ .Values.tls.enabled | ternary "HTTPS" "HTTP" }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:

@@ -72,6 +72,10 @@ service:
     annotations: {}
   metrics:
     annotations: {}
+    type: ClusterIP
+    ## External traffic policy of the metrics service; only rendered when
+    ## `type` is LoadBalancer.
+    # externalTrafficPolicy: Cluster
     # See https://kubernetes.io/docs/concepts/services-networking/service/#traffic-distribution
     # trafficDistribution: PreferClose
   primary:

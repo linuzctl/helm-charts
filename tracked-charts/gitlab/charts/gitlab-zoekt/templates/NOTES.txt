@@ -18,7 +18,7 @@
 
 5. You can also reach a specific replica through service URL:
 
-   $ kubectl exec {{ include "gitlab-zoekt.notesDefaultPodName" . }} -c zoekt-indexer -- curl -s -d '{"Q":"gitlab-zoekt-indexer-update"}' 'http://gitlab-zoekt-gateway:{{ .Values.gateway.listen.port }}/nodes/{{ include "gitlab-zoekt.notesDefaultPodName" . }}.gitlab-zoekt.{{ .Release.Namespace }}.svc.cluster.local/api/search'
+   $ kubectl exec {{ include "gitlab-zoekt.notesDefaultPodName" . }} -c zoekt-indexer -- curl -s -d '{"Q":"gitlab-zoekt-indexer-update"}' 'http://gitlab-zoekt-gateway:{{ .Values.gateway.listen.port }}/nodes/{{ include "gitlab-zoekt.notesDefaultPodName" . }}.{{ include "gitlab-zoekt.backendSvcFqdn" . }}/api/search'
 
 {{- if (eq .Values.service.type "LoadBalancer") }}
 6. You're using LoadBalancer service. To verify that it is accessible, you can perform a search:

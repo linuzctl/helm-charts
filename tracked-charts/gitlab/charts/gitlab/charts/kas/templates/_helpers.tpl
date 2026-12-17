@@ -23,10 +23,11 @@ Build Redis config for KAS
 {{-   $_ := set $ "redisConfigName" "sharedState" -}}
 {{- end -}}
 {{- include "gitlab.redis.selectedMergedConfig" . -}}
-{{- if .redisMergedConfig.user }}
+{{- $credentialsProviderEnabled := eq (include "gitlab.redis.credentialsProvider.enabled" .) "true" -}}
+{{- if and .redisMergedConfig.user (not $credentialsProviderEnabled) }}
 username: {{ .redisMergedConfig.user }}
 {{- end -}}
-{{- if .redisMergedConfig.password.enabled }}
+{{- if and .redisMergedConfig.password.enabled (not $credentialsProviderEnabled) }}
 password_file: /etc/kas/redis/{{ printf "%s-password" (default "redis" .redisConfigName) }}
 {{- end }}
 database_index: {{ .redisMergedConfig.database }}
@@ -36,6 +37,25 @@ database_index: {{ .redisMergedConfig.database }}
 {{- if not .redisMergedConfig.sentinels }}
 server:
   address: {{ template "gitlab.redis.host" . }}:{{ template "gitlab.redis.port" . }}
+{{- if $credentialsProviderEnabled }}
+{{-   $cp := .redisMergedConfig.credentialsProvider }}
+{{-   $azure := $cp.azure | default dict }}
+  credentials_provider:
+    azure:
+{{-   if $azure.authType }}
+      auth_type: {{ $azure.authType | quote }}
+{{-   end }}
+{{-   if $cp.clientId }}
+      client_id: {{ $cp.clientId | quote }}
+{{-   else }}
+{{-     with ($cp.objectId | default .redisMergedConfig.user) }}
+      object_id: {{ . | quote }}
+{{-     end }}
+{{-   end }}
+{{-   if $cp.scope }}
+      scope: {{ $cp.scope | quote }}
+{{-   end }}
+{{- end }}
 {{- else }}
 sentinel:
   addresses:

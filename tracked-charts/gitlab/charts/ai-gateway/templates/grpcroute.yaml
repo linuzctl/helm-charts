@@ -21,7 +21,7 @@ spec:
     - backendRefs:
         - group: ""
           kind: Service
-          name: {{ template "ai-gateway.fullname" . }}
+          name: {{ include "ai-gateway.duoWorkflow.serviceName" . }}
           port: 50052
           weight: 1
 {{-   end }}

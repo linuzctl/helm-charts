@@ -34,6 +34,14 @@ metrics:
     additionalLabels: {}
     endpointConfig: {}
 
+## The CNG process-wrapper forwards Praefect logs with `gitlab-logger --json`,
+## which drops non-JSON lines. Other formats hide the logs from the container output.
+logging:
+  format: "json"
+  # level:
+  # sentryDsn:
+  # sentryEnvironment:
+
 ## Allow to overwrite under which User and Group we're running.
 securityContext:
   runAsUser: 1000
@@ -65,6 +73,8 @@ serviceAccount:
   enabled: false
   create: false
   annotations: {}
+  ## Used for local override of global ServiceAccount token mounting
+  # automountServiceAccountToken: false
   ## Name to be used for serviceAccount, otherwise defaults to chart fullname
   # name:
 
@@ -77,6 +87,15 @@ dnsConfig: {}
 
 ## The Gitaly StatefulSet's priorityClassName
 # priorityClassName:
+
+## PostgreSQL connection settings for Praefect. `sslMode` takes precedence over
+## `global.praefect.psql.sslMode`, which stays the fallback, even when it is weaker.
+## An empty value in both leaves the choice to pgx, which applies `prefer`.
+## `host` and `port` apply only when the matching `global.praefect.psql` key is unset.
+## The chart ignores `user`, `dbName` and `ssl` here. Set them in `global.praefect.psql`.
+## https://docs.gitlab.com/charts/charts/gitlab/praefect/#postgresql-ssl-mode
+psql: {}
+  # sslMode:
 
 gitaly:
   service:
@@ -91,6 +110,25 @@ serviceLabels: {}
 statefulset:
   strategy: {}
   # revisionHistoryLimit: 10
+  livenessProbe:
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 3
+    successThreshold: 1
+    failureThreshold: 3
+  readinessProbe:
+    initialDelaySeconds: 0
+    periodSeconds: 5
+    timeoutSeconds: 3
+    successThreshold: 1
+    failureThreshold: 3
+  startupProbe:
+    enabled: true
+    initialDelaySeconds: 1
+    periodSeconds: 1
+    timeoutSeconds: 1
+    successThreshold: 1
+    failureThreshold: 60
 
 affinity:
   podAntiAffinity:

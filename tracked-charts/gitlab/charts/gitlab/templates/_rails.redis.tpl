@@ -33,6 +33,14 @@ Input: dict "context" $ "name" string
     ssl: true
     {{-   include "gitlab.redis.sslParams" .context | nindent 4 }}
     {{- end }}
+    {{- include "gitlab.redis.configMerge" .context }}
+    {{- if eq (include "gitlab.redis.credentialsProvider.enabled" .context) "true" }}
+    {{-   if .context.redisMergedConfig.user }}
+    username: {{ .context.redisMergedConfig.user | quote }}
+    {{-   end }}
+    credentials_provider:
+      {{- include "gitlab.redis.credentialsProvider.descriptor" .context | nindent 6 }}
+    {{- end }}
     {{- if $connect_timeout }}
     connect_timeout: {{ $connect_timeout }}
     {{- end }}

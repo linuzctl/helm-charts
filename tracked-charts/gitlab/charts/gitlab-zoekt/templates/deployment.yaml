@@ -58,6 +58,9 @@ spec:
               {{- if .Values.gateway.tls.certificate.enabled }}
               scheme: HTTPS
               {{- end }}
+            {{- with omit .Values.gateway.livenessProbe "httpGet" "tcpSocket" }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /health
@@ -65,6 +68,9 @@ spec:
               {{- if .Values.gateway.tls.certificate.enabled }}
               scheme: HTTPS
               {{- end }}
+            {{- with omit .Values.gateway.readinessProbe "httpGet" "tcpSocket" }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           resources:
             {{- toYaml (merge .Values.gateway.resources .Values.resources) | nindent 12 }}
           volumeMounts:

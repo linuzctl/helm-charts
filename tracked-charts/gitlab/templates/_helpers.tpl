@@ -339,6 +339,20 @@ Handles merging a set of deployment annotations
 {{/* ######### labels */}}
 
 {{/*
+Return a resource name built from `fullname` plus a suffix, keeping the suffix
+intact below the 63-character DNS name limit: the base fullname is clamped to
+63 minus the suffix length, so the suffix can neither be clipped (which would
+collide with the unsuffixed name) nor push the total beyond the limit.
+
+Usage: {{ include "gitlab.suffixedName" (dict "context" . "suffix" "metrics") }}
+*/}}
+{{- define "gitlab.suffixedName" -}}
+{{- $suffix := .suffix -}}
+{{- $base := include "fullname" .context | trunc (sub 63 (add (len $suffix) 1) | int) | trimSuffix "-" -}}
+{{- printf "%s-%s" $base $suffix -}}
+{{- end -}}
+
+{{/*
 Handles merging a set of non-selector labels
 */}}
 {{- define "gitlab.podLabels" -}}
@@ -684,20 +698,6 @@ true
   {{- else -}}
 false
   {{- end -}}
-{{- end -}}
-
-{{/*
-Render GODEBUG environment variable if not already defined in extraEnv
-
-Usage: {{- include "gitlab.godebug.env" $ -}}
-Usage with webservice deployments or sidekiq pods context: {{- include "gitlab.godebug.env" (dict "rootScope" $ "deploymentScope" .) -}}
-*/}}
-{{- define "gitlab.godebug.env" -}}
-{{- $godebugIsDuplicate := include "checkDuplicateKeyFromEnv" (dict "rootScope" (hasKey . "rootScope" | ternary .rootScope . ) "keyToFind" "GODEBUG" "deploymentScope" .deploymentScope) }}
-{{- if eq $godebugIsDuplicate "false" }}
-- name: GODEBUG
-  value: 'tlsmlkem=0'
-{{- end }}
 {{- end -}}
 
 {{/*

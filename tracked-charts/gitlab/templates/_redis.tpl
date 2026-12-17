@@ -15,7 +15,7 @@ Build a dict of redis configuration
 {{-   if and $.Values.global.redis.redisYmlOverride $.redisConfigName -}}
 {{-     $hasOverrideSecret = (kindIs "map" (dig $.redisConfigName "password" "" $.Values.global.redis.redisYmlOverride)) -}}
 {{-   end -}}
-{{-   range $want := list "host" "port" "scheme" "user" "database" -}}
+{{-   range $want := list "host" "port" "scheme" "user" "database" "credentialsProvider" -}}
 {{-     $_ := set $.redisMergedConfig $want (pluck $want (index $.Values.global.redis $.redisConfigName) $.Values.global.redis | first) -}}
 {{-   end -}}
 {{-   if and $hasOverrideSecret $.usingOverride -}}
@@ -33,6 +33,11 @@ Build a dict of redis configuration
 {{-     if not (hasKey $.redisMergedConfig.password $key) -}}
 {{-       $_ := set $.redisMergedConfig.password $key (index $.Values.global.redis.auth $key) -}}
 {{-     end -}}
+{{-   end -}}
+{{/* A credentials provider replaces the static password, so don't render or mount one. */}}
+{{-   if (get (default dict $.redisMergedConfig.credentialsProvider) "enabled") -}}
+{{-     $_ := set $.redisMergedConfig "password" (deepCopy $.redisMergedConfig.password) -}}
+{{-     $_ := set $.redisMergedConfig.password "enabled" false -}}
 {{-   end -}}
 
 {{/*

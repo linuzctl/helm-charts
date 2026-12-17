@@ -48,6 +48,7 @@ data:
         {{- if .cdnHost }}
         cdn_host: {{ .cdnHost | quote }}
         {{- end }}
+        {{- include "gitlab.appConfig.iframeProviders" . | nindent 8 }}
         action_cable_allowed_origins: {{ .actionCableAllowedOrigins | default (list) | toJson }}
         max_request_duration_seconds: {{ default (include "gitlab.appConfig.maxRequestDurationSeconds" $) .maxRequestDurationSeconds }}
         impersonation_enabled: {{ .enableImpersonation }}
@@ -111,6 +112,7 @@ data:
           {{- include "gitlab.appConfig.objectStorage.object" (dict "name" "ci_secure_files" "config" $.Values.global.appConfig.ciSecureFiles) | nindent 10 -}}
           {{- include "gitlab.appConfig.objectStorage.object" (dict "name" "agent_plan_content" "config" $.Values.global.appConfig.agentPlanContent) | nindent 10 -}}
           {{- include "gitlab.appConfig.objectStorage.object" (dict "name" "ci_catalog_bundles" "config" $.Values.global.appConfig.ciCatalogBundles) | nindent 10 -}}
+          {{- include "gitlab.appConfig.objectStorage.object" (dict "name" "duo_session_capsules" "config" $.Values.global.appConfig.duoSessionCapsules) | nindent 10 -}}
           {{- include "gitlab.appConfig.objectStorage.object" (dict "name" "pages" "config" $.Values.global.pages.objectStore) | nindent 10 -}}
       {{- end }}
       {{- include "gitlab.appConfig.artifacts.configuration" (dict "config" $.Values.global.appConfig.artifacts "context" $) | nindent 6 }}
@@ -122,6 +124,7 @@ data:
       {{- include "gitlab.appConfig.ciSecureFiles.configuration" (dict "config" $.Values.global.appConfig.ciSecureFiles "context" $) | nindent 6 }}
       {{- include "gitlab.appConfig.agentPlanContent.configuration" (dict "config" $.Values.global.appConfig.agentPlanContent "context" $) | nindent 6 }}
       {{- include "gitlab.appConfig.ciCatalogBundles.configuration" (dict "config" $.Values.global.appConfig.ciCatalogBundles "context" $) | nindent 6 }}
+      {{- include "gitlab.appConfig.duoSessionCapsules.configuration" (dict "config" $.Values.global.appConfig.duoSessionCapsules "context" $) | nindent 6 }}
       {{- include "gitlab.appConfig.dependencyProxy.configuration" (dict "config" $.Values.global.appConfig.dependencyProxy "context" $) | nindent 6 }}
       {{- include "gitlab.geo.config" $ | nindent 6 }}
       {{- include "gitlab.appConfig.sentry.configuration" $ | nindent 6 }}
@@ -217,6 +220,12 @@ data:
     {{- end }}
     {{- if $.Values.workhorse.trustedCIDRsForXForwardedFor }}
     trusted_cidrs_for_x_forwarded_for = {{ $.Values.workhorse.trustedCIDRsForXForwardedFor | toStrings | toJson }}
+    {{- end }}
+    {{- if $.Values.workhorse.trustedForwardedHosts }}
+    trusted_forwarded_hosts = {{ $.Values.workhorse.trustedForwardedHosts | toStrings | toJson }}
+    {{- end }}
+    {{- if .workhorse.altAssets.enabled }}
+    alt_document_root = {{ .workhorse.altAssets.mountPath | quote }}
     {{- end }}
 
     {{- if ($.Values.workhorse.metadata).zipReaderLimitBytes }}

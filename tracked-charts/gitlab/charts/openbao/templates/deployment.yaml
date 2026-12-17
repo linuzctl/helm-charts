@@ -67,6 +67,16 @@ spec:
             {{- end }}
             {{- include "openbao.serviceRegistration.env" . | nindent 12 }}
             {{- include "openbao.clusterAddr.env" . | nindent 12 }}
+            # Every minute, the active node sends a rollback request to every mount. The
+            # backends GitLab uses have no rollback work, but with OpenBao's default of 256
+            # workers the sweep takes most of the CPU for a few seconds.
+            - name: BAO_ROLLBACK_WORKERS
+              value: "2"
+            # User lockout only applies to userpass, approle and ldap, and GitLab only creates
+            # JWT auth mounts. Turn it off to stop the sweep that lists the locked users of
+            # every namespace when a node becomes active and every 15 minutes.
+            - name: BAO_DISABLE_USER_LOCKOUT
+              value: "true"
           livenessProbe:
             {{- include "openbao.livenessProbe" $ | nindent 12 }}
           readinessProbe:

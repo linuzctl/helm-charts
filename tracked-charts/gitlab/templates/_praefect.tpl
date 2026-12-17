@@ -27,6 +27,16 @@ Return Praefect's database port
 {{- end -}}
 
 {{/*
+Return Praefect's database SSL mode. Preference is local (`psql.sslMode`),
+then global (`global.praefect.psql.sslMode`, which defaults to `disable`).
+An empty value stays empty, which leaves the choice to pgx (`prefer`).
+*/}}
+{{- define "gitlab.praefect.psql.sslMode" -}}
+{{- $local := .Values.psql | default dict -}}
+{{- $local.sslMode | default .Values.global.praefect.psql.sslMode | default "" -}}
+{{- end -}}
+
+{{/*
 Return Praefect's PostgreSQL SSL configuration, falling back to the global
 PostgreSQL SSL configuration.
 */}}

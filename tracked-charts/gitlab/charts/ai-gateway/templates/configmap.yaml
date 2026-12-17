@@ -41,7 +41,6 @@ data:
   AIGW_VERTEX_TEXT_MODEL__ENDPOINT: {{ .Values.vertexTextModel.endpoint | quote }}
   {{- end }}
   {{- if .Values.duoWorkflow.enabled }}
-  ENABLE_DUO_WORKFLOW_SERVICE: {{ .Values.duoWorkflow.enabled | quote }}
   DUO_WORKFLOW_AUTH__OIDC_GITLAB_URL: {{ include "ai-gateway.gitlab.url" . | quote }}
   DUO_WORKFLOW_CLOUD_CONNECTOR_SERVICE_NAME: {{ .Values.duoWorkflow.cloudConnectorServiceName | quote }}
   DUO_WORKFLOW_AUTH__ENABLED: {{ .Values.duoWorkflow.authEnabled | quote }}

@@ -36,7 +36,7 @@ Ensure consolidate and type-specific object store configuration are not mixed.
 {{- define "gitlab.checkConfig.objectStorage.consolidatedConfig" -}}
 {{-   if $.Values.global.appConfig.object_store.enabled -}}
 {{-     $problematicTypes := list -}}
-{{-     range $objectTypes := list "artifacts" "lfs" "uploads" "packages" "externalDiffs" "terraformState" "dependencyProxy" -}}
+{{-     range $objectTypes := list "artifacts" "lfs" "uploads" "packages" "externalDiffs" "terraformState" "dependencyProxy" "duoSessionCapsules" -}}
 {{-       if hasKey $.Values.global.appConfig . -}}
 {{-         $objectProps := index $.Values.global.appConfig . -}}
 {{-         if (and (index $objectProps "enabled") (or (not (empty (index $objectProps "connection"))) (empty (index $objectProps "bucket")))) -}}
@@ -55,7 +55,7 @@ Object Storage:
 {{- define "gitlab.checkConfig.objectStorage.typeSpecificConfig" -}}
 {{-   if not $.Values.global.appConfig.object_store.enabled -}}
 {{-     $problematicTypes := list -}}
-{{-     range $objectTypes := list "artifacts" "lfs" "uploads" "packages" "externalDiffs" "terraformState" "dependencyProxy" "ciSecureFiles" -}}
+{{-     range $objectTypes := list "artifacts" "lfs" "uploads" "packages" "externalDiffs" "terraformState" "dependencyProxy" "ciSecureFiles" "duoSessionCapsules" -}}
 {{-       if hasKey $.Values.global.appConfig . -}}
 {{-         $objectProps := index $.Values.global.appConfig . -}}
 {{-         if and (index $objectProps "enabled") (empty (index $objectProps "connection")) -}}
@@ -74,7 +74,7 @@ Object Storage:
 {{- define "gitlab.checkConfig.objectStorage.allowedDownloadModes" -}}
 {{-   $validModes := list "proxy" "direct" -}}
 {{-   $invalidTypes := list -}}
-{{-   $allTypes := list "object_store" "artifacts" "lfs" "uploads" "packages" "externalDiffs" "terraformState" "dependencyProxy" "ciSecureFiles" "agentPlanContent" "ciCatalogBundles" -}}
+{{-   $allTypes := list "object_store" "artifacts" "lfs" "uploads" "packages" "externalDiffs" "terraformState" "dependencyProxy" "ciSecureFiles" "agentPlanContent" "ciCatalogBundles" "duoSessionCapsules" -}}
 {{-   range $type := $allTypes -}}
 {{-     if hasKey $.Values.global.appConfig $type -}}
 {{-       $config := index $.Values.global.appConfig $type -}}

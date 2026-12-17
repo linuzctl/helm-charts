@@ -35,6 +35,49 @@
         }
       }
     },
+    "workhorse": {
+      "properties": {
+        "altAssets": {
+          "properties": {
+            "enabled": {
+              "title": "Serve the assets of another GitLab version as a fallback",
+              "type": "boolean"
+            },
+            "version": {
+              "title": "GitLab version used to serve assets as a fallback",
+              "type": "string"
+            },
+            "mode": {
+              "title": "How the assets of the other version are provided",
+              "type": "string",
+              "enum": [
+                "copy",
+                "imageVolume"
+              ]
+            },
+            "mountPath": {
+              "title": "Path where the assets of the other version are mounted",
+              "type": "string"
+            },
+            "image": {
+              "title": "Image that contains the assets of the other version",
+              "type": "object"
+            },
+            "copy": {
+              "title": "Settings of the copy-alt-assets init container",
+              "type": "object"
+            }
+          }
+        },
+        "trustedForwardedHosts": {
+          "title": "Hosts trusted in X-Forwarded-Host for the WebSocket Origin check",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "service": {
       "properties": {
         "trafficDistribution": {

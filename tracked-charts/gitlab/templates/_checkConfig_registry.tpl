@@ -26,6 +26,12 @@ Registry: Notifications should be defined in the global scope. Use `global.regis
 Ensure Registry database is configured properly and dependencies are met
 */}}
 {{- define "gitlab.checkConfig.registry.database" -}}
+{{-   if not (kindIs "bool" $.Values.registry.database.enabled) }}
+registry:
+    Invalid value "{{ .Values.registry.database.enabled }}" for `database.enabled`.
+    Valid values are: true, false. Prefer mode is not supported.
+    See https://docs.gitlab.com/charts/charts/registry/metadata_database/
+{{-   end -}}
 {{-   if not (quote $.Values.registry.database.sslmode | empty)  }}
 {{-     $validSSLModes := list "require" "disable" "allow" "prefer" "require" "verify-ca" "verify-full" -}}
 {{-     if not (has $.Values.registry.database.sslmode $validSSLModes) }}

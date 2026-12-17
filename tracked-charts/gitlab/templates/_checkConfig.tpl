@@ -50,6 +50,7 @@ Due to gotpl scoping, we can't make use of `range`, so we have to add action lin
 {{- $messages = append $messages (include "gitlab.checkConfig.gitaly.tls" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.gitaly.extern.repos" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.gitaly.gpgSigning" .) -}}
+{{- $messages = append $messages (include "gitlab.checkConfig.gitaly.storagePathFormat" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.praefect.storageNames" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.praefect.defaultReplicationFactor" .) -}}
 
@@ -114,6 +115,7 @@ Due to gotpl scoping, we can't make use of `range`, so we have to add action lin
 {{- $messages = append $messages (include "gitlab.checkConfig.webservice.gracePeriod" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.webservice.loadBalancer" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.webservice.gatewayApi.ruleSyntax" .) -}}
+{{- $messages = append $messages (include "gitlab.checkConfig.webservice.altAssets" .) -}}
 
 {{/* _checkConfig_workhorse.tpl*/}}
 {{- $messages = append $messages (include "gitlab.checkConfig.workhorse.exporter.tls.enabled" .) -}}
@@ -123,6 +125,7 @@ Due to gotpl scoping, we can't make use of `range`, so we have to add action lin
 {{/* _checkConfig_gitlab_shell.tpl*/}}
 {{- $messages = append $messages (include "gitlab.checkConfig.gitlabShell.proxyPolicy" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.gitlabShell.metrics" .) -}}
+{{- $messages = append $messages (include "gitlab.checkConfig.gitlabShell.metricsService" .) -}}
 
 {{/* _checkConfig_omniauth.tpl*/}}
 {{- $messages = append $messages (include "gitlab.checkConfig.omniauth.providerFormat" .) -}}
@@ -159,6 +162,7 @@ Due to gotpl scoping, we can't make use of `range`, so we have to add action lin
 {{- $messages = append $messages (include "gitlab.checkConfig.prometheus" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.gatewayApi.envoy.global" .) -}}
 {{- $messages = append $messages (include "gitlab.checkConfig.gatewayApi.externalTlsTermination" .) -}}
+{{- $messages = append $messages (include "gitlab.checkConfig.ldap.secretRefs" .) -}}
 
 {{- /* prepare output */}}
 {{- $messages = without $messages "" -}}
@@ -242,3 +246,20 @@ serviceAccount:
 {{-   end -}}
 {{- end -}}
 {{/* END gitlab.checkConfig.globalServiceAccount */}}
+
+{{/*
+Ensure that LDAP `bind_dn` and `password` Secret references name the Secret.
+A non-empty map is a Secret reference, see `gitlab.appConfig.ldap.servers.mountSecrets`.
+*/}}
+{{- define "gitlab.checkConfig.ldap.secretRefs" -}}
+{{-   range $name, $config := .Values.global.appConfig.ldap.servers }}
+{{-     range $key := list "bind_dn" "password" }}
+{{-       $ref := get $config $key }}
+{{-       if and $ref (kindIs "map" $ref) (not $ref.secret) }}
+ldap:
+    `global.appConfig.ldap.servers.{{ $name }}.{{ $key }}.secret` is required to read {{ $key }} from a Secret.
+{{-       end }}
+{{-     end }}
+{{-   end }}
+{{- end -}}
+{{/* END gitlab.checkConfig.ldap.secretRefs */}}
