@@ -46,6 +46,9 @@ spec:
           {{- if or .Values.serviceAccount.enabled .Values.global.serviceAccount.enabled }}
           serviceAccountName: {{ include "gitlab.serviceAccount.name" . }}
           {{- end }}
+          {{- if not (kindIs "invalid" .Values.backups.cron.automountServiceAccountToken) }}
+          automountServiceAccountToken: {{ .Values.backups.cron.automountServiceAccountToken }}
+          {{- end }}
           {{- include "gitlab.priorityClassName" . | nindent 10 }}
           initContainers:
             {{- include "gitlab.extraInitContainers" . | nindent 12 }}
@@ -204,6 +207,7 @@ spec:
                 {{- include "gitlab.appConfig.objectStorage.mountSecrets" (dict "name" "ci_secure_files" "config" $.Values.global.appConfig.ciSecureFiles) | nindent 16 }}
                 {{- include "gitlab.appConfig.objectStorage.mountSecrets" (dict "name" "agent_plan_content" "config" $.Values.global.appConfig.agentPlanContent) | nindent 16 }}
                 {{- include "gitlab.appConfig.objectStorage.mountSecrets" (dict "name" "ci_catalog_bundles" "config" $.Values.global.appConfig.ciCatalogBundles) | nindent 16 }}
+                {{- include "gitlab.appConfig.objectStorage.mountSecrets" (dict "name" "duo_session_capsules" "config" $.Values.global.appConfig.duoSessionCapsules) | nindent 16 }}
                 {{- include "gitlab.appConfig.objectStorage.mountSecrets" (dict "name" "dependency_proxy" "config" $.Values.global.appConfig.dependencyProxy) | nindent 16 }}
                 {{- include "gitlab.appConfig.objectStorage.mountSecrets" (dict "name" "pages" "config" $.Values.global.pages.objectStore) | nindent 16 }}
                 {{- include "gitlab.appConfig.ldap.servers.mountSecrets" $ | nindent 16 }}

@@ -11,6 +11,11 @@ service:
   type: ClusterIP
   internalPort: 2222
   externalTrafficPolicy: Cluster
+  # DEPRECATED: remove in the next major (chart 11, GitLab 20) along with the metrics port on the
+  # main service. While true, the metrics port stays on the main service and no dedicated metrics
+  # service is rendered. Set to false to move it to RELEASE-gitlab-shell-metrics.
+  # See doc/charts/gitlab/gitlab-shell/_index.md.
+  renderMetricsPort: true
   # nodePort: xxx
   # allocateLoadBalancerNodePorts: true
   # loadBalancerIP: x.x.x.x
@@ -21,6 +26,11 @@ service:
   # - y.y.y.y
   # See https://kubernetes.io/docs/concepts/services-networking/service/#traffic-distribution
   # trafficDistribution: PreferClose
+  metrics:
+    type: ClusterIP
+    ## External traffic policy of the metrics service; only rendered when
+    ## `type` is LoadBalancer.
+    # externalTrafficPolicy: Cluster
 
 init:
   resources:

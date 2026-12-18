@@ -152,6 +152,15 @@ metrics:
   # DEPRECATED in favor of `metrics.port` as seen above
   metricsPort:
 
+## Format of the Gitaly storage path. The value is a printf format string
+## that receives the storage name as its only argument, for example
+## "/home/git/repositories/%s". The path must be below /home/git/repositories,
+## where the repository volume is mounted. When empty, the storage path is
+## /home/git/repositories. Not supported with Praefect.
+## WARNING: changing this value on an existing installation moves the storage
+## path. Gitaly does not move the repositories.
+storagePathFormat: ""
+
 ## Enable persistence using Persistent Volume Claims
 ## ref: http://kubernetes.io/docs/user-guide/persistent-volumes/
 ##
@@ -233,6 +242,9 @@ serviceAccount:
 statefulset:
   strategy: {}
   # revisionHistoryLimit: 10
+  ## Seconds a new Gitaly pod must be ready before the StatefulSet updates the next one.
+  ## With Praefect, gives it time to consider the pod healthy again during a rolling update.
+  # minReadySeconds: 0
   livenessProbe:
     initialDelaySeconds: 0
     periodSeconds: 10
@@ -265,6 +277,7 @@ affinity:
 packObjectsCache: {}
 #  enabled: false
 #  dir: "/home/git/repositories/+gitaly/PackObjectsCache"
+#  When storagePathFormat is set, the default dir is +gitaly/PackObjectsCache in the storage path.
 #  max_age: 5m
 
 ## Enable Gitaly to GPG sign all commits created by GitLab

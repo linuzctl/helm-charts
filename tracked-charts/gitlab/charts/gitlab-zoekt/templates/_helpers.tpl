@@ -32,12 +32,22 @@ Create chart name and version as used by the chart label.
 
 {{/*
 Cluster domain
+Uses clusterDomain, else global.clusterDomain from the GitLab chart,
+else the part of gateway.dnsResolver after the first ".svc.".
 */}}
 {{- define "gitlab-zoekt.clusterDomain" -}}
-{{- $dnsResolver := .Values.gateway.dnsResolver }}
-{{- $dnsArr := splitList "." $dnsResolver }}
-{{- $arrLen := len $dnsArr }}
-{{- join "." (slice $dnsArr (sub $arrLen 2) $arrLen) }}
+{{- $global := .Values.global | default dict }}
+{{- $explicit := coalesce .Values.clusterDomain $global.clusterDomain | default "" | trimAll "." }}
+{{- if $explicit }}
+{{- $explicit }}
+{{- else }}
+{{- $dnsResolver := toString .Values.gateway.dnsResolver }}
+{{- $domain := (splitn ".svc." 2 $dnsResolver)._1 | default "" }}
+{{- if not (regexMatch "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*$" $domain) }}
+{{- fail (printf "Cannot derive the cluster domain from gateway.dnsResolver %q. It must be a single Service name like kube-dns.kube-system.svc.cluster.local. Set clusterDomain (for example, cluster.local), or global.clusterDomain in the GitLab chart." $dnsResolver) }}
+{{- end }}
+{{- $domain }}
+{{- end }}
 {{- end }}
 
 {{/*
@@ -211,6 +221,20 @@ Create the name of the map to use for zoekt gateway
 {{- include "gitlab-zoekt.gatewaySvcUrl" .}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Container argument value: $(NAME) when the environment map sets NAME, else the default.
+Usage: include "gitlab-zoekt.envOrDefault" (list .Values.indexer.environment "PORT" 6065)
+*/}}
+{{- define "gitlab-zoekt.envOrDefault" -}}
+{{- $env := index . 0 | default dict }}
+{{- $name := index . 1 }}
+{{- if index $env $name }}
+{{- printf "$(%s)" $name }}
+{{- else }}
+{{- index . 2 }}
+{{- end }}
+{{- end }}
 
 {{/*
 Template used in NOTES.txt for the default pod name

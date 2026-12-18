@@ -8,6 +8,8 @@ image:
   repository: "registry.gitlab.com/gitlab-org/modelops/applied-ml/code-suggestions/ai-assist/model-gateway"
   pullPolicy: Always
   # Overrides the image tag whose default is the chart appVersion.
+  # Also sets the app.kubernetes.io/version label, so it matches the deployed image.
+  # Quote it, for example "20240101", or YAML reads a numeric tag as a number.
   tag: ""
 
 imagePullSecrets: []
@@ -46,6 +48,13 @@ service:
   port: 80
   annotations: {}
 
+# The combined Service, <fullname>, on both ports. While it is enabled, the API
+# pod also runs the Duo Workflow Service, and the chart's Ingresses and routes
+# use this Service. Deprecated in 0.16.0 and removed in 0.17.0. Set false to
+# move them to <fullname>-api and <fullname>-duo-workflow.
+legacyService:
+  enabled: true
+
 # Gateway API supports depends on deploying AIGW through GitLab chart: https://docs.gitlab.com/charts/charts/ai-gateway/
 gatewayRoute:
   enabled: null
@@ -60,6 +69,9 @@ gatewayRoute:
 
 ingress:
   enabled: false
+  # Set to true when the GitLab chart manages the Ingress. When unset or false,
+  # this chart renders its own Ingress resources.
+  gitlabIngressEnabled: false
   className: ""
   annotations: {}
     # kubernetes.io/ingress.class: nginx
@@ -159,6 +171,22 @@ duoWorkflow:
   port: 50052
   cloudConnectorServiceName: "gitlab-duo-workflow-service"
   authEnabled: true
+  # The Duo Workflow Service runs as its own Deployment from the same image,
+  # behind its own Service, <fullname>-duo-workflow, on port 50052.
+  # Defaults to the top-level resources.
+  resources: {}
+  # Defaults to the top-level replicaCount. 0 also falls back to it; to run no
+  # Duo Workflow Service, set duoWorkflow.enabled: false.
+  replicaCount: null
+  # Keys set here override the top-level autoscaling block for this Deployment.
+  autoscaling: {}
+  # readinessProbe defaults to tcpSocket on the grpc port. livenessProbe and startupProbe
+  # render only when set; a Duo Workflow Service exit already restarts its container.
+  # A probe set here without a handler gets the tcpSocket handler.
+  # A grpc handler works only without tls.secretName: the kubelet's grpc probe is plaintext.
+  livenessProbe: {}
+  readinessProbe: {}
+  startupProbe: {}
 
 # api defines the main server configuration
 api:
@@ -360,5 +388,9 @@ tls:
   caSecretName: ""
   ssl_ciphers: "TLSv1.2"
 
+# With Gateway API routes and tls.secretName, each Service the routes use gets a
+# BackendTLSPolicy, and the Gateway checks the certificate for that Service's
+# <service>.<namespace>.svc name. A hostname set here is checked instead, for
+# every policy, so the certificate must carry it.
 backendTLSPolicy:
   hostname: ""

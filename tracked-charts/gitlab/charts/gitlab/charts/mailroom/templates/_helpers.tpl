@@ -70,3 +70,20 @@ Return the mailroom Sentinel TLS configuration
 :ssl: true
 {{- end }}
 {{- end -}}
+
+{{/*
+Return the mailroom Redis credentials provider configuration
+*/}}
+{{- define "gitlab.mailroom.redis.credentialsProvider" -}}
+{{- if $.Values.global.redis.queues -}}
+{{-   $_ := set $ "redisConfigName" "queues" }}
+{{- end -}}
+{{- include "gitlab.redis.configMerge" . -}}
+{{- if eq (include "gitlab.redis.credentialsProvider.enabled" .) "true" }}
+{{-   if .redisMergedConfig.user }}
+:redis_username: {{ .redisMergedConfig.user | quote }}
+{{-   end }}
+:redis_credentials_provider:
+  {{- include "gitlab.redis.credentialsProvider.descriptor" . | nindent 2 }}
+{{- end }}
+{{- end -}}

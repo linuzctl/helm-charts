@@ -34,12 +34,39 @@ Create chart name and version as used by the chart label.
 Common labels
 */}}
 {{- define "ai-gateway.labels" -}}
-helm.sh/chart: {{ include "ai-gateway.chart" . }}
-{{ include "ai-gateway.selectorLabels" . }}
-{{- if .Chart.AppVersion }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- include "ai-gateway.labelsFor" (list . (include "ai-gateway.selectorLabels" .)) }}
 {{- end }}
-app.kubernetes.io/managed-by: {{ .Release.Service }}
+
+{{- define "ai-gateway.labelsFor" -}}
+{{- $root := index . 0 -}}
+helm.sh/chart: {{ include "ai-gateway.chart" $root }}
+{{ index . 1 }}
+{{- with include "ai-gateway.appVersion" $root }}
+app.kubernetes.io/version: {{ . | quote }}
+{{- end }}
+app.kubernetes.io/managed-by: {{ $root.Release.Service }}
+{{- end }}
+
+{{/*
+The AI Gateway image tag actually deployed: image.tag when set, otherwise the chart appVersion.
+Both Deployments and the version label use it, so they can't drift apart.
+*/}}
+{{- define "ai-gateway.imageTag" -}}
+{{- .Values.image.tag | default .Chart.AppVersion }}
+{{- end }}
+
+{{/*
+ai-gateway.imageTag made into a valid label value. A digest (tag@sha256:...) is dropped,
+any other character a label can't hold (such as "+") becomes "_", the value is cut
+to 63 characters, and it must start and end alphanumeric.
+regexReplaceAll takes the input as its second argument, so it can't be piped into.
+*/}}
+{{- define "ai-gateway.appVersion" -}}
+{{- $v := include "ai-gateway.imageTag" . -}}
+{{- $v = regexReplaceAll "@.*$" $v "" -}}
+{{- $v = regexReplaceAll "[^A-Za-z0-9._-]" $v "_" -}}
+{{- $v = regexReplaceAll "^[^A-Za-z0-9]+" $v "" | trunc 63 -}}
+{{- regexReplaceAll "[^A-Za-z0-9]+$" $v "" -}}
 {{- end }}
 
 {{/*
@@ -48,6 +75,53 @@ Selector labels
 {{- define "ai-gateway.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "ai-gateway.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "ai-gateway.api.fullname" -}}
+{{- printf "%s-api" (include "ai-gateway.fullname" . | trunc 59 | trimSuffix "-") }}
+{{- end }}
+
+{{- define "ai-gateway.legacyService.enabled" -}}
+{{- $l := .Values.legacyService | default dict -}}
+{{- if hasKey $l "enabled" }}{{ $l.enabled }}{{ else }}true{{ end -}}
+{{- end -}}
+
+{{/*
+The Services the chart's Ingresses and routes send traffic to: the deprecated combined
+Service while legacyService.enabled, otherwise each Deployment's own Service.
+*/}}
+{{- define "ai-gateway.api.serviceName" -}}
+{{- if eq (include "ai-gateway.legacyService.enabled" .) "true" }}
+{{- include "ai-gateway.fullname" . }}
+{{- else }}
+{{- include "ai-gateway.api.fullname" . }}
+{{- end }}
+{{- end }}
+
+{{- define "ai-gateway.duoWorkflow.serviceName" -}}
+{{- if eq (include "ai-gateway.legacyService.enabled" .) "true" }}
+{{- include "ai-gateway.fullname" . }}
+{{- else }}
+{{- include "ai-gateway.duoWorkflow.fullname" . }}
+{{- end }}
+{{- end }}
+
+{{/*
+Duo Workflow Service names and labels. Its selector must not match the AI Gateway
+Deployment's selector (immutable, ai-gateway.selectorLabels), so the name label differs.
+The base is cut to 50 characters before the suffix so the result fits 63 and keeps it.
+*/}}
+{{- define "ai-gateway.duoWorkflow.fullname" -}}
+{{- printf "%s-duo-workflow" (include "ai-gateway.fullname" . | trunc 50 | trimSuffix "-") }}
+{{- end }}
+
+{{- define "ai-gateway.duoWorkflow.selectorLabels" -}}
+app.kubernetes.io/name: {{ printf "%s-duo-workflow" (include "ai-gateway.name" . | trunc 50 | trimSuffix "-") }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "ai-gateway.duoWorkflow.labels" -}}
+{{- include "ai-gateway.labelsFor" (list . (include "ai-gateway.duoWorkflow.selectorLabels" .)) }}
 {{- end }}
 
 {{/*
@@ -120,11 +194,11 @@ Secret AIGW duoWorkflowValidationKey key helper
 {{- end }}
 
 {{- define "ai-gateway.ingress.enabled" -}}
-{{- and .Values.ingress.enabled (eq .Values.ingress.gitlabIngressEnabled false) }}
+{{- and .Values.ingress.enabled (not .Values.ingress.gitlabIngressEnabled) }}
 {{- end }}
 
 {{- define "ai-gateway.ingress.grpc.enabled" -}}
-{{- and .Values.ingress.enabled .Values.duoWorkflow.enabled (eq .Values.ingress.gitlabIngressEnabled false) }}
+{{- and .Values.ingress.enabled .Values.duoWorkflow.enabled (not .Values.ingress.gitlabIngressEnabled) }}
 {{- end }}
 
 {{/*

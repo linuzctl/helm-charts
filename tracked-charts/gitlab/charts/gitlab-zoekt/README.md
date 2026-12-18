@@ -73,6 +73,7 @@ The architecture features:
 - [Architecture Overview](doc/architecture.md)
 - [How to enable LoadBalancer](doc/load_balancer.md)
 - [Stable Branches and Releases](doc/stable-branches.md)
+- [Upgrade notes](doc/upgrade.md)
 
 ## Stable branches
 

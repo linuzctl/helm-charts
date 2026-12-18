@@ -1,0 +1,68 @@
+{{- if .Values.duoWorkflow.enabled }}
+{{- $autoscaling := include "ai-gateway.duoWorkflow.autoscaling" . | fromYaml }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-gateway.duoWorkflow.fullname" . }}
+  labels:
+    {{- include "ai-gateway.duoWorkflow.labels" . | nindent 4 }}
+  {{- with .Values.deploymentAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if not $autoscaling.enabled }}
+  replicas: {{ .Values.duoWorkflow.replicaCount | default .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "ai-gateway.duoWorkflow.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+      {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+      labels:
+        {{- include "ai-gateway.duoWorkflow.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- include "ai-gateway.pod.common" . | nindent 6 }}
+      containers:
+        - name: duo-workflow-service
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ include "ai-gateway.imageTag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: grpc
+              containerPort: {{ .Values.duoWorkflow.port }}
+              protocol: TCP
+          {{- with .Values.duoWorkflow.livenessProbe }}
+          livenessProbe:
+            {{- include "ai-gateway.duoWorkflow.probe" (dict "probe" .) | nindent 12 }}
+          {{- end }}
+          readinessProbe:
+            {{- include "ai-gateway.duoWorkflow.probe" (dict "probe" .Values.duoWorkflow.readinessProbe) | nindent 12 }}
+          {{- with .Values.duoWorkflow.startupProbe }}
+          startupProbe:
+            {{- include "ai-gateway.duoWorkflow.probe" (dict "probe" .) | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml (.Values.duoWorkflow.resources | default .Values.resources) | nindent 12 }}
+          {{- include "ai-gateway.container.volumeMounts" . | nindent 10 }}
+          {{- include "ai-gateway.container.envFrom" . | nindent 10 }}
+          env:
+            - name: DISABLE_AI_GATEWAY
+              value: "true"
+            - name: ENABLE_DUO_WORKFLOW_SERVICE
+              value: "true"
+            - name: PORT
+              value: {{ .Values.duoWorkflow.port | quote }}
+            {{- include "ai-gateway.container.env" . | trim | nindent 12 }}
+      {{- include "ai-gateway.pod.volumesAndPlacement" . | nindent 6 }}
+{{- end }}

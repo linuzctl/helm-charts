@@ -1,32 +1,39 @@
-{{- if .Values.autoscaling.enabled }}
+{{- $targets := list (dict "name" (include "ai-gateway.fullname" .) "labels" (include "ai-gateway.labels" .) "autoscaling" .Values.autoscaling) }}
+{{- if .Values.duoWorkflow.enabled }}
+{{- $targets = append $targets (dict "name" (include "ai-gateway.duoWorkflow.fullname" .) "labels" (include "ai-gateway.duoWorkflow.labels" .) "autoscaling" (include "ai-gateway.duoWorkflow.autoscaling" . | fromYaml)) }}
+{{- end }}
+{{- range $targets }}
+{{- if .autoscaling.enabled }}
+---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ include "ai-gateway.fullname" . }}
+  name: {{ .name }}
   labels:
-    {{- include "ai-gateway.labels" . | nindent 4 }}
+    {{- .labels | nindent 4 }}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ include "ai-gateway.fullname" . }}
-  minReplicas: {{ .Values.autoscaling.minReplicas }}
-  maxReplicas: {{ .Values.autoscaling.maxReplicas }}
+    name: {{ .name }}
+  minReplicas: {{ .autoscaling.minReplicas }}
+  maxReplicas: {{ .autoscaling.maxReplicas }}
   metrics:
-    {{- if .Values.autoscaling.targetCPUUtilizationPercentage }}
+    {{- if .autoscaling.targetCPUUtilizationPercentage }}
     - type: Resource
       resource:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: {{ .Values.autoscaling.targetCPUUtilizationPercentage }}
+          averageUtilization: {{ .autoscaling.targetCPUUtilizationPercentage }}
     {{- end }}
-    {{- if .Values.autoscaling.targetMemoryUtilizationPercentage }}
+    {{- if .autoscaling.targetMemoryUtilizationPercentage }}
     - type: Resource
       resource:
         name: memory
         target:
           type: Utilization
-          averageUtilization: {{ .Values.autoscaling.targetMemoryUtilizationPercentage }}
+          averageUtilization: {{ .autoscaling.targetMemoryUtilizationPercentage }}
     {{- end }}
+{{- end }}
 {{- end }}

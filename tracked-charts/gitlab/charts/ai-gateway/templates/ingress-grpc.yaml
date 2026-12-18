@@ -1,8 +1,8 @@
 {{- if eq (include "ai-gateway.ingress.grpc.enabled" $) "true" -}}
 {{- $fullName := include "ai-gateway.fullname" . -}}
 {{- $proxy := index .Values "grpc-tls-proxy" -}}
-{{- $grpcServiceName := ternary (printf "%s-grpc-tls-proxy" .Release.Name) $fullName $proxy.enabled -}}
-{{- $duoWorkflowPort := ternary $proxy.port .Values.duoWorkflow.port $proxy.enabled -}}
+{{- $grpcServiceName := ternary (printf "%s-grpc-tls-proxy" .Release.Name) (include "ai-gateway.duoWorkflow.serviceName" .) $proxy.enabled -}}
+{{- $duoWorkflowPort := ternary $proxy.port 50052 $proxy.enabled -}}
 {{- $annotations := deepCopy .Values.grpcIngress.annotations -}}
 {{- if $proxy.enabled -}}
 {{- $_ := set $annotations "nginx.ingress.kubernetes.io/backend-protocol" "GRPCS" -}}

@@ -138,6 +138,26 @@ the feature you contribute through all of these steps.
 1. Community questions answered
 1. Answers to questions radiated (in docs/wiki/support etc.)
 
+## Software Factory
+
+This project uses the Software Factory. Only GitLab team members can use it.
+
+- To start it, select **Send to Software Factory** on an issue. The factory
+  triages and plans the issue, implements it with Duo Developer, and opens a
+  merge request that Duo Code Review reviews.
+- A maintainer still reviews and merges each merge request of the factory.
+  The factory adds no merge rights, and the usual review and QA jobs still
+  apply.
+- Never send a confidential or security issue to the Software Factory. Its
+  merge requests are opened in this public project, so they can disclose a fix
+  before its release. Security fixes go through the security release process
+  instead.
+- The factory targets the default branch only. Backports to stable branches
+  stay manual.
+- The configuration is in [`.gitlab-dap-factory.yml`](.gitlab-dap-factory.yml),
+  a layer over the shared configuration in
+  [`gitlab-org/swf-config`](https://gitlab.com/gitlab-org/swf-config).
+
 ## Code of conduct
 
 As contributors and maintainers of this project, we pledge to respect all people

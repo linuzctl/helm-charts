@@ -26,11 +26,12 @@ https://docs.gitlab.com/charts/installation/#plan-your-environment.
 {{- /* ===== WARNING NOTIFICATIONS ===== */}}
 
 {{- /* If the Container Registry metadata database is enabled */}}
-{{- if eq .Values.registry.database.enabled true }}
+{{- if and (kindIs "bool" .Values.registry.database.enabled) .Values.registry.database.enabled }}
 {{ $WARNING }}
-The Container Registry metadata database has been enabled.
-Carefully review the documentation https://docs.gitlab.com/charts/charts/registry/metadata_database/ before enabling the registry database in production!
-If you encounter a problem with either the import or operation of the registry, please add a comment in the feedback issue https://gitlab.com/gitlab-org/gitlab/-/issues/423459#supported-feature-status.
+The Container Registry metadata database is enabled.
+Keep it enabled: the database is now the source of the registry metadata. Do not run offline garbage collection,
+and include the registry database in your backups.
+See https://docs.gitlab.com/charts/charts/registry/metadata_database/.
 {{- end }}
 
 {{- /* If the Container Registry database load balancing is enabled */}}
@@ -161,6 +162,16 @@ upstream changelog if your usage is impacted by the potentially breaking changes
 {{- end }}
 
 {{- /* ===== INFORMATIONAL NOTIFICATIONS ===== */}}
+{{- /* If the Container Registry uses legacy metadata storage and no import is in progress */}}
+{{- if and .Values.registry.enabled (not .Values.registry.database.enabled) (not .Values.registry.database.configure) }}
+{{ $NOTICE }}
+registry:
+    The Container Registry uses legacy metadata storage, which is deprecated.
+    Migrate to the metadata database. For an existing registry, set `database.configure: true`,
+    import the data, and then set `database.enabled: true`. See
+    https://docs.gitlab.com/charts/charts/registry/metadata_database/.
+{{- end }}
+
 {{- /* Notifications endpoint threshold should use maxretries instead */ -}}
 {{- $usesThreshold := false }}
 {{- range $v := .Values.global.registry.notifications.endpoints }}

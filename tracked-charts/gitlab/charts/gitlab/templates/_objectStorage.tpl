@@ -31,7 +31,7 @@ object_store:
   {{- if and .config.enabled .config.connection }}
   connection: <%= YAML.load_file("/etc/gitlab/objectstorage/{{ .name }}").to_json() %>
   {{- end -}}
-  {{- if and .config.enabled .config.cdn (eq .name "artifacts") }}
+  {{- if and .config.enabled .config.cdn (has .name (list "artifacts" "dependency_proxy")) }}
   cdn: <%= YAML.load_file("/etc/gitlab/objectstorage/cdn/{{ .name }}").to_json %>
   {{- end -}}
 {{- end -}}{{/* "gitlab.appConfig.objectStorage.configuration" */}}
@@ -55,7 +55,7 @@ Usage:
       - key: {{ default "connection" .config.connection.key }}
         path: objectstorage/{{ .name }}
 {{- end -}}
-{{- if and .config.cdn (eq .name "artifacts") }}
+{{- if and .config.cdn (has .name (list "artifacts" "dependency_proxy")) }}
 - secret:
     name: {{ .config.cdn.secret }}
     items:
@@ -85,7 +85,7 @@ Usage:
 {{-   if and (ne .name "pages") .config.allowed_download_modes }}
   allowed_download_modes: {{ .config.allowed_download_modes | toJson }}
 {{-     end -}}
-{{-     if and .config.cdn (eq .name "artifacts") }}
+{{-     if and .config.cdn (has .name (list "artifacts" "dependency_proxy")) }}
   cdn: <%= YAML.load_file("/etc/gitlab/objectstorage/cdn/{{ .name }}").to_json %>
 {{-     end -}}
 {{-   end -}}

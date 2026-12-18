@@ -1,0 +1,22 @@
+{{- if .Values.duoWorkflow.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ai-gateway.duoWorkflow.fullname" . }}
+  labels:
+    {{- include "ai-gateway.duoWorkflow.labels" . | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: 50052
+      targetPort: grpc
+      protocol: TCP
+      name: grpc
+      appProtocol: kubernetes.io/h2c
+  selector:
+    {{- include "ai-gateway.duoWorkflow.selectorLabels" . | nindent 4 }}
+{{- end }}

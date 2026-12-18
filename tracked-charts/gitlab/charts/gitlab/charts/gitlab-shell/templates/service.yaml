@@ -13,7 +13,7 @@ metadata:
 spec:
   type: {{ .Values.service.type }}
   ports:
-    {{- if .Values.metrics.enabled }}
+    {{- if and .Values.metrics.enabled .Values.service.renderMetricsPort }}
     - port: {{ .Values.metrics.port }}
       targetPort: http-metrics
       protocol: TCP

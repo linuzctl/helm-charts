@@ -62,6 +62,7 @@ spec:
       {{- else }}
       {{- include "gitlab.dnsConfig" . | nindent 6 }}
       {{- end }}
+      automountServiceAccountToken: {{ .Values.global.serviceAccount.automountServiceAccountToken }}
       {{- if or $.Values.global.priorityClassName .Values.upgradeCheck.priorityClassName }}
       priorityClassName: {{ default $.Values.global.priorityClassName .Values.upgradeCheck.priorityClassName }}
       {{- end }}

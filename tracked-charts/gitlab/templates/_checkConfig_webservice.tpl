@@ -73,3 +73,34 @@ webservice:
 {{-     end -}}
 {{-   end -}}
 {{- end }}
+{{/*
+Ensure workhorse.altAssets is configured correctly
+*/}}
+{{- define "gitlab.checkConfig.webservice.altAssets" -}}
+{{-   if .Values.gitlab.webservice.enabled -}}
+{{-     $default := .Values.gitlab.webservice.workhorse.altAssets -}}
+{{-     $configs := dict -}}
+{{-     range $name, $deployment := .Values.gitlab.webservice.deployments -}}
+{{-       $override := dig "workhorse" "altAssets" (dict) $deployment -}}
+{{-       $merged := deepCopy $default -}}
+{{-       include "gitlab.merge.overwriteEmpty" (dict "dst" $merged "src" $override) -}}
+{{-       $_ := set $configs (printf "deployments.%s.workhorse" $name) $merged -}}
+{{-     end -}}
+{{-     if not $configs -}}
+{{-       $_ := set $configs "workhorse" $default -}}
+{{-     end -}}
+{{-     range $key, $altAssets := $configs -}}
+{{-       if $altAssets.enabled -}}
+{{-         if not (has $altAssets.mode (list "copy" "imageVolume")) }}
+webservice.{{ $key }}.altAssets:
+    `mode` must be either `copy` or `imageVolume`, got `{{ $altAssets.mode }}`.
+{{-         end -}}
+{{-         if and (not $altAssets.version) (not (dig "image" "tag" "" $altAssets)) }}
+webservice.{{ $key }}.altAssets:
+    `version` must be set to the GitLab version whose assets are served, for example `19.4.0`.
+{{-         end -}}
+{{-       end -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+{{/* END gitlab.checkConfig.webservice.altAssets */}}

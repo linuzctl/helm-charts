@@ -52,6 +52,22 @@ spec:
             {{- toYaml (merge .Values.indexer.securityContext .Values.securityContext) | nindent 12 }}
           image: {{ .Values.indexer.image.repository }}:{{ .Values.indexer.image.tag | default "latest" }}
           imagePullPolicy: {{ coalesce .Values.indexer.image.pullPolicy .Values.image.pullPolicy }}
+          {{- $indexerEnv := .Values.indexer.environment | default dict }}
+          args:
+            - /bin/gitlab-zoekt
+            - indexer
+            - -index_dir={{ include "gitlab-zoekt.envOrDefault" (list $indexerEnv "GITLAB_ZOEKT_INDEX_DIR" "/data/index") }}
+            - -listen=:{{ include "gitlab-zoekt.envOrDefault" (list $indexerEnv "PORT" .Values.indexer.listen.port) }}
+            - -gitlab_url=$(GITLAB_URL)
+            - -secret_path={{ include "gitlab-zoekt.envOrDefault" (list $indexerEnv "GITLAB_ZOEKT_SECRET_PATH" "/.gitlab_shell_secret") }}
+            {{- if index $indexerEnv "GITLAB_ZOEKT_SELF_URL" }}
+            - -self_url=$(GITLAB_ZOEKT_SELF_URL)
+            {{- if index $indexerEnv "GITLAB_ZOEKT_SEARCH_URL" }}
+            - -search_url=$(GITLAB_ZOEKT_SEARCH_URL)
+            {{- end }}
+            {{- else }}
+            - -self_url=$(SERVICE_URL)/nodes/$(POD_NAME).{{ include "gitlab-zoekt.backendSvcFqdn" . }}
+            {{- end }}
           ports:
           - containerPort: {{ .Values.indexer.listen.port }}
             name: indexer
@@ -59,10 +75,16 @@ spec:
             httpGet:
               path: /indexer/health
               port: {{ .Values.indexer.listen.port }}
+            {{- with omit .Values.indexer.livenessProbe "httpGet" "tcpSocket" }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /indexer/health
               port: {{ .Values.indexer.listen.port }}
+            {{- with omit .Values.indexer.readinessProbe "httpGet" "tcpSocket" }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           resources:
             {{- toYaml (merge .Values.indexer.resources .Values.resources) | nindent 12 }}
           volumeMounts:
@@ -91,11 +113,23 @@ spec:
             value: {{ template "gitlab-zoekt.internalApi.gitlabUrl" . }}
           - name: SERVICE_URL
             value: {{ template "gitlab-zoekt.internalApi.serviceUrl" . }}
+          - name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
         - name: zoekt-webserver
           securityContext:
             {{- toYaml (merge .Values.webserver.securityContext .Values.securityContext) | nindent 12 }}
           image: {{ .Values.webserver.image.repository }}:{{ .Values.webserver.image.tag | default "latest" }}
           imagePullPolicy: {{ coalesce .Values.webserver.image.pullPolicy .Values.image.pullPolicy }}
+          {{- $webserverEnv := .Values.webserver.environment | default dict }}
+          args:
+            - /bin/gitlab-zoekt
+            - webserver
+            - -index_dir={{ include "gitlab-zoekt.envOrDefault" (list $webserverEnv "GITLAB_ZOEKT_INDEX_DIR" "/data/index") }}
+            - -rpc
+            - -listen=:{{ include "gitlab-zoekt.envOrDefault" (list $webserverEnv "PORT" .Values.webserver.listen.port) }}
+            - -secret_path={{ include "gitlab-zoekt.envOrDefault" (list $webserverEnv "GITLAB_ZOEKT_SECRET_PATH" "/.gitlab_shell_secret") }}
           ports:
             - containerPort: {{ .Values.webserver.listen.port }}
               name: webserver
@@ -103,10 +137,16 @@ spec:
             httpGet:
               path: /healthz
               port: {{ .Values.webserver.listen.port }}
+            {{- with omit .Values.webserver.livenessProbe "httpGet" "tcpSocket" }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /healthz
               port: {{ .Values.webserver.listen.port }}
+            {{- with omit .Values.webserver.readinessProbe "httpGet" "tcpSocket" }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           resources:
             {{- toYaml (merge .Values.webserver.resources .Values.resources) | nindent 12 }}
           volumeMounts:
@@ -146,6 +186,9 @@ spec:
               {{- if .Values.gateway.tls.certificate.enabled }}
               scheme: HTTPS
               {{- end }}
+            {{- with omit .Values.gateway.livenessProbe "httpGet" "tcpSocket" }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /health
@@ -153,6 +196,9 @@ spec:
               {{- if .Values.gateway.tls.certificate.enabled }}
               scheme: HTTPS
               {{- end }}
+            {{- with omit .Values.gateway.readinessProbe "httpGet" "tcpSocket" }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           resources:
             {{- toYaml (merge .Values.gateway.resources .Values.resources) | nindent 12 }}
           volumeMounts:

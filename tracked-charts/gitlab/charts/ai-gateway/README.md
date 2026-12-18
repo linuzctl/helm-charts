@@ -21,6 +21,71 @@ helm upgrade --install ai-gateway \
   --create-namespace \
 ```
 
+On a new install, set `legacyService.enabled: false`.
+The chart then serves the API on `<fullname>-api` and the Duo Workflow Service on `<fullname>-duo-workflow`,
+where `<fullname>` is `ai-gateway` for the command above.
+In the GitLab Duo admin settings, set the **Local AI Gateway URL** to `http://<fullname>-api.<namespace>.svc`
+and the **Local URL for the GitLab Duo Agent Platform service** to `<fullname>-duo-workflow.<namespace>.svc:50052`.
+With `grpc-tls-proxy.enabled: true`, set `grpc-tls-proxy.upstream.host` to `<fullname>-duo-workflow`.
+With `tls.secretName`, use `https://` in the **Local AI Gateway URL**, select **Use TLS for the GitLab Duo Agent Platform service**,
+and use a certificate that covers both names with their `.<namespace>.svc` forms.
+
+## Upgrading
+
+`<fullname>` below is the name of the chart's existing Service, for example `ai-gateway` for a release named `ai-gateway`.
+
+### 0.16.0: Duo Workflow Service in its own Deployment
+
+From 0.16.0 the Duo Workflow Service runs in its own Deployment, beside the AI Gateway API,
+and each has its own Service: `<fullname>-api` for the API and `<fullname>-duo-workflow` on port 50052.
+
+The existing `<fullname>` Service is deprecated, and is removed in 0.17.0.
+Until then its ports and selector are unchanged, the API pod still runs the Duo Workflow Service behind it,
+and the chart's Ingresses and routes keep using it, so the upgrade to 0.16.0 needs no manual step
+apart from the LoadBalancer and anti-affinity cases below.
+Traffic through `<fullname>` still reaches the Duo Workflow Service inside the API pod, where nothing restarts it if it exits.
+Its own Deployment does, so clients get that once they use `<fullname>-duo-workflow`.
+
+With `service.type: LoadBalancer`, the two new Services get load balancers of their own, which carry no traffic until clients move.
+They also take `service.annotations`, so if an annotation pins an address that `<fullname>` already holds,
+the new Services stay Pending and `helm upgrade --wait` or `--atomic` times out.
+Without `--wait` and `--atomic` the upgrade completes, and `<fullname>` keeps its address and keeps serving.
+
+After the upgrade:
+
+- The Duo Workflow Service pods use `duoWorkflow.resources`, or the top-level `resources` when it is not set.
+- They run `duoWorkflow.replicaCount` replicas, or `replicaCount` when it is unset or `0`.
+  To run none, set `duoWorkflow.enabled: false`.
+- They carry `app.kubernetes.io/name: <name>-duo-workflow`, so update any NetworkPolicy,
+  PodMonitor, or anti-affinity rule that selects them by the old name.
+- They also take the top-level `affinity`. A required pod anti-affinity rule on `app.kubernetes.io/name: <name>`
+  keeps them off every node that runs an API pod, so with as many API replicas as nodes they stay Pending.
+  As `preferredDuringSchedulingIgnoredDuringExecution`, the same rule lets them schedule beside the API pods,
+  and it is then only a preference for the API pods too.
+
+The `app.kubernetes.io/version` label on every resource the chart creates now follows `image.tag` when it is set,
+instead of always showing the chart `appVersion`.
+Update anything that filters on this label, such as dashboards, alerts or `kubectl -l` queries.
+
+### 0.17.0: combined Service removed
+
+Upgrade to 0.16.0 first, so the new Services already have ready pods when traffic moves to them.
+Then, before you upgrade to 0.17.0, move everything that still uses `<fullname>`:
+
+1. If `tls.secretName` is set, reissue the certificate to also cover `<fullname>-api` and `<fullname>-duo-workflow`,
+   with their `.<namespace>.svc` forms, before you move any client.
+   Once the chart's Gateway API routes move, each new Service has its own BackendTLSPolicy, which checks the
+   certificate for that Service's `.<namespace>.svc` name, or for `backendTLSPolicy.hostname` on both when it is set.
+1. In the GitLab Duo admin settings, change `<fullname>` to `<fullname>-api` in the **Local AI Gateway URL**,
+   and to `<fullname>-duo-workflow` in the **Local URL for the GitLab Duo Agent Platform service**.
+1. Set `grpc-tls-proxy.upstream.host` to `<fullname>-duo-workflow`.
+1. Point any other client of `<fullname>` at the new Service for its port.
+1. Remove any `livenessProbe` override that checks port 50052.
+   Top-level probes apply only to the API pod, which no longer listens on 50052.
+
+Setting `legacyService.enabled: false` on 0.16.0 makes the same change early: it removes `<fullname>`,
+moves the chart's Ingresses and routes to the new Services, and stops the Duo Workflow Service in the API pod.
+
 ## JWT Signing Keys
 
 The AI Gateway requires RSA signing and validation keys for issuing short-lived JWTs. There are two sets of keys:
@@ -29,6 +94,9 @@ The AI Gateway requires RSA signing and validation keys for issuing short-lived 
 - **Duo Workflow keys** (`DUO_WORKFLOW_SELF_SIGNED_JWT__SIGNING_KEY` / `DUO_WORKFLOW_SELF_SIGNED_JWT__VALIDATION_KEY`) - used by the GitLab Duo Agent Platform.
 
 By default, the chart auto-generates all four RSA keys and stores them in a Kubernetes Secret named `<release>-jwt-keys`. No additional configuration is needed.
+
+On `helm upgrade`, the chart reuses the keys already in that Secret. `helm template` and a client-side `--dry-run` cannot read the cluster, so they render new keys.
+A workflow that renders the chart this way should use the [Using your own keys](#using-your-own-keys-optional) approach.
 
 ### Using your own keys (optional)
 
@@ -167,21 +235,20 @@ To test any changes during local development, perform the following steps.
 
     **If you have a terminal running a port-forward, open a new terminal window.**
 
-    Get the pod name
+    Follow the Duo Workflow Service logs
 
     ```shell
-    export POD_NAME=$(kubectl get pods --namespace ai-gateway-test -l "app.kubernetes.io/name=ai-gateway,app.kubernetes.io/instance=ai-gateway-test" -o jsonpath="{.items[0].metadata.name}")
-    kubectl --namespace ai-gateway-test logs -f $POD_NAME
+    kubectl --namespace ai-gateway-test logs -f deployment/ai-gateway-test-duo-workflow
     ```
 
     Get the Workflow service port and portforward from local to the pod
 
     ```shell
-    export CONTAINER_PORT=$(kubectl get pod --namespace ai-gateway-test $POD_NAME -o jsonpath="{.spec.containers[1].ports[1].containerPort}")
-    kubectl --namespace ai-gateway-test port-forward $POD_NAME 50052:$CONTAINER_PORT
+    export CONTAINER_PORT=$(kubectl get deployment --namespace ai-gateway-test ai-gateway-test-duo-workflow -o jsonpath="{.spec.template.spec.containers[0].ports[0].containerPort}")
+    kubectl --namespace ai-gateway-test port-forward deployment/ai-gateway-test-duo-workflow 50052:$CONTAINER_PORT
     ```
     
-    You should be able to access the The Workflow service through gRPC now
+    You should be able to access the Workflow service through gRPC now
 
     ```shell
     $ grpcurl  -plaintext localhost:50052 list
@@ -204,14 +271,14 @@ To test any changes during local development, perform the following steps.
         --set ingress.className=nginx
     ```
 
-  1. Confirm HTTP is forwared to the AI gateway backend:
+  1. Confirm HTTP is forwarded to the AI gateway backend:
 
     ```bash
     $ curl http://chart-example.local:80
     {"error":"No authorization header presented"}
     ```
 
-  1. Confirm GRPC is forwared to the Duo Workflow backend:
+  1. Confirm GRPC is forwarded to the Duo Workflow backend:
 
     ```bash
     $ grpcurl -vv -plaintext grpc-chart-example.local:80 list
@@ -277,7 +344,7 @@ The chart includes a `grpc-tls-proxy` subchart that runs a standalone NGINX pod 
 
 **Traffic flow:**
 ```
-GitLab → ingress:443 (GRPCS) → grpc-tls-proxy:8443 (TLS termination) → ai-gateway:50052 (plaintext gRPC)
+GitLab → ingress:443 (GRPCS) → grpc-tls-proxy:8443 (TLS termination) → ai-gateway-duo-workflow:50052 (plaintext gRPC)
 ```
 
 ### Prerequisites
@@ -299,7 +366,7 @@ grpc-tls-proxy:
   enabled: true
   tlsSecretName: ai-gateway-tls
   upstream:
-    host: ai-gateway  # must match your Helm release name
+    host: ai-gateway-duo-workflow  # <fullname>-duo-workflow
     port: 50052
 ```
 
@@ -340,7 +407,7 @@ grpc-tls-proxy:
   enabled: true
   tlsSecretName: ai-gateway-tls
   upstream:
-    host: ai-gateway
+    host: ai-gateway-duo-workflow
     port: 50052
   nginxConfig: |
     events {
@@ -348,7 +415,7 @@ grpc-tls-proxy:
     }
     http {
         upstream grpcservers {
-            server ai-gateway:50052;
+            server ai-gateway-duo-workflow:50052;
         }
         server {
             listen 8443 ssl;
@@ -371,7 +438,7 @@ grpc-tls-proxy:
   enabled: true
   tlsSecretName: ai-gateway-tls
   upstream:
-    host: ai-gateway
+    host: ai-gateway-duo-workflow
     port: 50052
 
   # Scale the proxy independently of the AI Gateway

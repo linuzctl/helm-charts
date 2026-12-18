@@ -17,7 +17,7 @@ spec:
   rules:
     - backendRefs:
         - kind: Service
-          name: {{ include "ai-gateway.fullname" . }}
+          name: {{ include "ai-gateway.api.serviceName" . }}
           {{- if .Values.tls.secretName }}
           port: 443
           {{- else }}

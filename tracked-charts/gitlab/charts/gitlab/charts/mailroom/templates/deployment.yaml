@@ -76,9 +76,9 @@ spec:
               path: /liveness
               port: 8080
           readinessProbe:
-            exec:
-              command:
-                - /scripts/healthcheck
+            httpGet:
+              path: /liveness
+              port: 8080
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:

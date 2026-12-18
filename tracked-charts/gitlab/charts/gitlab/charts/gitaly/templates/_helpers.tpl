@@ -9,6 +9,18 @@
 {{- end -}}
 
 {{- /*
+gitlab.gitaly.repoDataVolumeMount returns the mount of the repository volume.
+The gitaly and storage-path containers must mount the same directory.
+*/ -}}
+{{- define "gitlab.gitaly.repoDataVolumeMount" -}}
+- name: repo-data
+  mountPath: '/home/git/repositories'
+  {{- if and .Values.persistence.enabled .Values.persistence.subPath }}
+  subPath: "{{ .Values.persistence.subPath }}"
+  {{- end }}
+{{- end -}}
+
+{{- /*
 gitlab.gitaly.configuration returns the full config.toml content as YAML. It
 first handles the current keys under .Values by converting them to snake case.
 It then merges in any keys found in the new .Values.configuration block, which
@@ -21,11 +33,10 @@ is the new method of configuring Gitaly.
 {{- $_ := set $cfg "listen_addr" (printf ":%v" (coalesce .Values.service.internalPort .Values.global.gitaly.service.internalPort)) -}}
 {{- $_ := set $cfg "graceful_restart_timeout" (.Values.gracefulRestartTimeout | toString | duration) -}}
 
-{{- $_ := set $cfg "gitlab-shell" (dict "dir" "/srv/gitlab-shell") -}}
 {{- $_ := set $cfg "gitlab" (dict "secret_file" "/etc/gitlab-secrets/shell/.gitlab_shell_secret" "url" (printf "%s/" (include "gitlab.workhorse.url" .))) -}}
 {{- $_ := set $cfg "hooks" (dict "custom_hooks_dir" "/home/git/custom_hooks") -}}
 
-{{- $git := dict "use_bundled_binaries" true "ignore_gitconfig" true -}}
+{{- $git := dict -}}
 {{- if .Values.gpgSigning.enabled -}}{{- $_ := set $git "signing_key" "/etc/gitlab-secrets/gitaly/signing_key.gpg" -}}{{- end -}}
 {{- with .Values.git -}}
 {{-   if .catFileCacheSize -}}{{- $_ := set $git "catfile_cache_size" .catFileCacheSize -}}{{- end -}}
@@ -37,7 +48,7 @@ is the new method of configuring Gitaly.
 {{- end -}}
 {{- $_ := set $cfg "git" $git -}}
 
-{{- $logging := dict "dir" "/var/log/gitaly" -}}
+{{- $logging := dict -}}
 {{- with .Values.logging -}}
 {{-   if .level -}}{{- $_ := set $logging "level" .level -}}{{- end -}}
 {{-   if .format -}}{{- $_ := set $logging "format" .format -}}{{- end -}}

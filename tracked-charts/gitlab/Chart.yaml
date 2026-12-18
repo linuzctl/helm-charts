@@ -1,5 +1,7 @@
+annotations:
+  gitlab.com/minOperatorVersion: '>=3.5.0-0'
 apiVersion: v2
-appVersion: v19.6.4
+appVersion: v19.7.0
 dependencies:
 - name: gitlab
   repository: ""
@@ -18,7 +20,7 @@ dependencies:
 - condition: prometheus.install
   name: prometheus
   repository: oci://ghcr.io/prometheus-community/charts
-  version: 29.40.3
+  version: 31.2.0
 - condition: gitlab-runner.install
   name: gitlab-runner
   repository: oci://registry.gitlab.com/charts/charts.gitlab.io/release
@@ -35,11 +37,11 @@ dependencies:
 - condition: gitlab-zoekt.install
   name: gitlab-zoekt
   repository: oci://registry.gitlab.com/charts/charts.gitlab.io/release
-  version: 4.1.1
+  version: 4.2.1
 - condition: openbao.install
   name: openbao
   repository: oci://registry.gitlab.com/charts/charts.gitlab.io/release
-  version: 1.2.0
+  version: 1.2.5
 - condition: traefik.install
   name: traefik
   repository: https://helm.traefik.io/traefik
@@ -53,11 +55,11 @@ dependencies:
   condition: global.gatewayApi.installEnvoy
   name: gateway-helm
   repository: oci://registry-1.docker.io/envoyproxy
-  version: 1.10.0
+  version: 1.10.1
 - condition: ai-gateway.install
   name: ai-gateway
   repository: https://gitlab.com/api/v4/projects/gitlab-org%2fcharts%2fai-gateway-helm-chart/packages/helm/devel
-  version: 0.15.3
+  version: 0.16.1
 description: GitLab is the most comprehensive AI-powered DevSecOps Platform.
 home: https://about.gitlab.com/
 icon: https://gitlab.com/gitlab-com/gitlab-artwork/raw/master/logo/logo-square.png
@@ -69,4 +71,4 @@ maintainers:
 name: gitlab
 sources:
 - https://gitlab.com/gitlab-org/charts/gitlab
-version: 10.6.5
+version: 10.7.0

@@ -2,6 +2,73 @@
 documentation](doc/development/changelog.md) for instructions on adding your own
 entry.
 
+## 10.7.0 (2026-12-16)
+
+### Added (10 changes)
+
+- [Gitaly: support minReadySeconds for the StatefulSet](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/56132580636a8a4f58d75a908d4270895ec969f5) by @derbauer97 ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5725))
+- [Add Redis credentials provider (Microsoft Entra) support](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/586c8eb41e5ebe0339da9e9be6b9a27f70423fbb) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5572))
+- [Add workhorse.trustedForwardedHosts for the WebSocket Origin check](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/a1e79c324cb1d3af8d8565c5d9b39bf8119b0ec7) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5729))
+- [LDAP: allow reading bind_dn from a Kubernetes Secret](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/1bee52f1b867808ba676a25f9cf99399fb07c758) by @mkoehl ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5724))
+- [Make the gitlab-pages metrics Service type configurable](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/2ad7b2acbe679d11a7caee1ee3a9ee1520204c58) by @cgm-rgb ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5406))
+- [Add gitaly.storagePathFormat to template the Gitaly storage path](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/3fc4a2af319075685e64ebcc1921299ffe479a73) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5557))
+- [Praefect: set the PostgreSQL SSL mode in the Praefect block](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/d70ffbc0c483129673d649f8d564c3e6048c791e) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5628))
+- [Serve assets of another version from Workhorse during upgrades](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/36aa99ac0a36d77627f6d4ddcd72b0d0939a6d01) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5624))
+- [Allow Google Cloud CDN config for the dependency proxy](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/f6f7edb5e599e9beb956bf56a99c10489d07b0a7) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5627))
+- [Add probes to the Praefect StatefulSet](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/8fc82850a26d998cab48972962d4c00faf34251a) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5642))
+
+### Fixed (7 changes)
+
+- [Praefect: log in JSON format by default](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/d9cf5592d24eb7e41cdc39238c742d7de8afc1a7) by @mkoehl ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5711))
+- [Praefect: render Sentry settings in the [sentry] table](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/279579d86aa080096de08ba952f772f70b736710) by @mkoehl ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5712))
+- [Let sub-chart ServiceAccount annotations override global ones](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/b2b202b61a107b62f1fd2c2e8cf7a2ebc966d1ba) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5613))
+- [Only set PUMA_WORKER_MAX_MEMORY when workerMaxMemory is set](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/90c490aa0627b9816f28aca923f7ef680dbdf9e9) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5687))
+- [Set automountServiceAccountToken on Praefect, jobs and upgrade check](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/c86bf12b1e89ce3fdc12273799cfad15f2914d4b) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5641))
+- [Keep existing secrets when the shared-secrets Job cannot read them](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/15aa5a334ff69eafc0ed490ac66a6d6e194611e6) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5610))
+- [Default Envoy Proxy drainTimeout to 240s, matching NGINX](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/172edb2fa90653847cd1a509912aa969e8d0b025) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5625))
+
+### Changed (39 changes)
+
+- [Update gitlab-ingress-nginx Docker tag to v1.15.20-gitlab.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/5900a4200ad4ffd2a83b4ad681131521ad521e1a) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5756))
+- [Update helm chart prometheus to v31.2.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/bbdb97af9d5efe42324e9875a99a19587a47a326) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5732))
+- [Stop rendering Gitaly config keys that Gitaly no longer reads](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/94ad25f9687a70fd9aac2e8a2fdd3639387cba59) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5734))
+- [Update Envoy Gateway to v1.10.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/901a8b868bf0d44a1f3411e0f0ac366e34c972ec) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5746))
+- [Update dependency helm to v4.3.3](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/729c22a2fc030afaa040eecfc00803c2121e4c70) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5745))
+- [Add Siphon upgrade notice to the 10.7.0 upgrade notes](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/8f385f8ec6256330a38b591874987b95468050c9) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5686))
+- [Update gitlab-ingress-nginx Docker tag to v1.15.19-gitlab.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/ccf5732fa109b9cbd1b309fbf6268e267d693e8b) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5739))
+- [Align registry metadata database docs and notes with status](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/06faf6398a6d81df033fd0df85dadd58a011a186) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5717))
+- [Update gitlab-ingress-nginx Docker tag to v1.15.19-gitlab.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/65d8153ee3a5ebfde601d121e1fbcc6fbba0d009) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5719))
+- [Update gitlab-ingress-nginx Docker tag to v1.15.18-gitlab.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/4515d3c464ab9423e910618bba0c3e37b6d625ea) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5713))
+- [Update helm chart gitlab-runner to v0.95.2](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/77929880a1903a00222f92ed4be7a7f2d257b4bd) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5639))
+- [Update helm chart gitlab-zoekt to v4.2.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/35edf2ed26dbad66c44c3486e93532aa5c46f2cc) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5710))
+- [Stop disabling post-quantum TLS key exchange by default](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/033d8ffb827682b481e58647d21fda703ed55d6e) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5709))
+- [Update helm chart gitlab-zoekt to v4.2.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/fa2d4c179ea68027d754e20d2dae34bd3f1cb242) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5685))
+- [Probe gitlab-exporter over HTTP instead of pgrep](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/32204b366bafb01f25be91584be567d4983ae795) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5582))
+- [Update helm chart prometheus to v31.0.2](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/da63b2ea7fbca9bbd4b90c1cbcdbdc35dc8de5f1) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5705))
+- [Update helm chart prometheus to v31.0.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/a214c41371d9ef99f71bebb7bf2e26e453d4b43f) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5702))
+- [Update helm chart openbao to v1.2.5](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/5b1bea4c6e184ade660206fd9dc163dfea4ec776) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5700))
+- [Drop the liveness probe for the Workhorse container](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/49955c3de7c9bf6c98aa9a8bb2d21162a3f769ec) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5655))
+- [Drop the liveness probe for OpenSSH gitlab-shell](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/8536dd1759f9b9f4561044557853668b4b077b11) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5655))
+- [Update NGINX Ingress to 1.15.17-gitlab.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/a58971e68279bbf1734c5574a2512a3f20604108) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5689))
+- [Update helm chart openbao to v1.2.4](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/87477058e8834de165538b157ba2e953a094fb3f) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5675))
+- [Update Helm release ai-gateway to v0.16.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/8ca76ef4dcd0c049088becc4bf337dd99b7f81cc) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5668))
+- [Keep the Prometheus PVC and document the migration away from it](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/fc6946dd2b73c873181eab18f02909dcf326dea1) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5595))
+- [Update helm chart prometheus to v31](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/f077ae2110aac4e7a8b2c25fec7136d87bb04fc8) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5680))
+- [Update NGINX Ingress to 1.15.16-gitlab.1, UBI and FIPS to NGINX 1.27.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/c2ff217b86c6c81f9f11196e77fd7c3aea558814) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5657))
+- [Stop rendering the unused gitlab-shell dir in the Gitaly config](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/f2b826a22a0c121a34d19ec42116af791bd1d217) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5678))
+- [Update gitlab-exporter Docker tag to v18.1.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/6b6cb28456310e53f5cdd6c82c8cd01f55de3625) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5674))
+- [Update helm chart prometheus to v30.0.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/acdc024a9542fcdf3897a2c6ad065a5514c87785) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5673))
+- [Update helm chart openbao to v1.2.3](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/79ae247ab3c06b49e7b2e30d79558255852e53ac) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5656))
+- [Drop the exec probes from geo-logcursor](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/d053a2e0b679433f04a0eefb4c8620bfa8964d2e) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5655))
+- [Use the mail_room health endpoint for mailroom readiness](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/913248fa58dc0fa5da5ea49f2e4b688b6b885731) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5655))
+- [Use a tcpSocket liveness probe for OpenSSH gitlab-shell](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/3981cd242eb58b0b167da81a051c6355d4c46ab5) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5655))
+- [Use tcpSocket probes for the Workhorse container](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/f4554c85b694522e42b5803f729fa22a9f280f0e) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5655))
+- [Update helm chart prometheus to v30](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/3cb60c57c0c1fdb8128bd78d9bdf077fa8eb26a0) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5654))
+- [Render Rails config under both artifact_registry and artifact_central](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/69711cb6d925ea63cb7a71f0bac19b80e5257ce6) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5626))
+- [Update dependency helm to v4.3.2](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/42a509c9f4bbfec631bc2a215baf9beedc5c050a) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5644))
+- [Update helm chart gitlab-zoekt to v4.1.2](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/05f28621bf1f812f0d78933475bbfedee8a30079) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5638))
+- [Update helm chart openbao to v1.2.2](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/7aac94994836455f7e7de564ec0421aa449fd2e3) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5631))
+
 ## 10.6.5 (2026-12-14)
 
 No changes.
@@ -86,6 +153,41 @@ No changes.
 - [Update helm chart openbao to v0.20.2](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/5ebfad8002b1d6ba030a185784bc4bec648cfb82) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5489))
 - [Update helm chart gitlab-runner to v0.94.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/345b3760396a09cc9228c1e5280df5cd8ae0d7be) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5490))
 
+## 10.5.13 (2026-12-14)
+
+No changes.
+
+## 10.5.12 (2026-12-08)
+
+### Fixed (2 changes)
+
+- [Update OpenBao chart to 0.20.4](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/c36c8622e0219ea551f96cf1ecc0240011e72f18)
+- [Keep existing secrets when the shared-secrets Job cannot read them](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/ba2b5b52a937a6e4e0a184d25496b085bed490f2)
+
+### Changed (1 change)
+
+- [Update NGINX Ingress to 1.15.17-gitlab.0](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/7cdce2ef099517753f0536df5d199be442886169)
+
+## 10.5.11 (2026-11-26)
+
+### Changed (1 change)
+
+- [Update NGINX Ingress to 1.15.16-gitlab.1, UBI and FIPS to NGINX 1.27.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/ce347320a6b59a5b99f481f0f72bf23690cc37d8) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5664))
+
+## 10.5.10 (2026-11-24)
+
+### Fixed (1 change)
+
+- [Default Envoy Proxy drainTimeout to 240s, matching NGINX](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/ed860ef3a129e20a6dfc797ffe2d50d302dd8f22)
+
+## 10.5.9 (2026-11-19)
+
+No changes.
+
+## 10.5.8 (2026-11-17)
+
+No changes.
+
 ## 10.5.7 (2026-11-16)
 
 No changes.
@@ -159,6 +261,40 @@ No changes.
 
 - [Reuse the global Topology Service TLS guard](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/ace1cf6c49e30cf188710c2fb97fb76e90b52b88) by @vivekyarra567 ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5458))
 - [Document GitLab Shell HPA scaling guidance for traffic spikes](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/85a8478ee39b32b7bd399347a99426531e469eec) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5426))
+
+## 10.4.15 (2026-12-14)
+
+No changes.
+
+## 10.4.14 (2026-12-08)
+
+### Fixed (1 change)
+
+- [Keep existing secrets when the shared-secrets Job cannot read them](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/6f0097c9078aab987321723bdaec2db6cc59194f)
+
+### Changed (1 change)
+
+- [Update NGINX Ingress to 1.15.17-gitlab.0](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/8dceae961854bbc5c90c6905e78a7d7d35434cb6)
+
+## 10.4.13 (2026-11-26)
+
+### Changed (1 change)
+
+- [Update NGINX Ingress to 1.15.16-gitlab.1, UBI and FIPS to NGINX 1.27.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/587f58b8a17463a8b21ab6b446e19ae5219069b7) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5663))
+
+## 10.4.12 (2026-11-24)
+
+### Fixed (1 change)
+
+- [Default Envoy Proxy drainTimeout to 240s, matching NGINX](https://gitlab.com/gitlab-org/security/charts/gitlab/-/commit/b5f1cbb8d62d0d5d988029f4b3cb2828bc1a99f6)
+
+## 10.4.11 (2026-11-19)
+
+No changes.
+
+## 10.4.10 (2026-11-18)
+
+No changes.
 
 ## 10.4.9 (2026-11-16)
 
@@ -236,6 +372,10 @@ No changes.
 - [Update gitlab-runner to v0.92.1](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/c4058ff60a97d518b5c4d71dbb2804af8f7d74ba) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5292))
 - [Update Debian base from bookworm to trixie](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/f22d142fdac57c5d3832bdcb2647f4c7d57bccf9) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5281))
 - [Update gitlab-runner to v0.92.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/fca325450df764b23edaf3962066423af5a148c0) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5276))
+
+## 10.3.12 (2026-11-24)
+
+No changes.
 
 ## 10.3.11 (2026-11-16)
 
@@ -322,6 +462,10 @@ No changes.
 - [Update gitlab-runner to v0.91.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/6f8ff0bf646aa6fa2dc3b658b710f3570ba46cd0) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5201))
 - [Update prometheus to v29.17.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/de64cf4a6c18fe3b1cd7d2f707eb9ca0a6b1720f) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5097))
 
+## 10.2.11 (2026-11-24)
+
+No changes.
+
 ## 10.2.10 (2026-10-28)
 
 ### Changed (2 changes)
@@ -391,6 +535,10 @@ No changes.
 - [Update helm to v4.2.2](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/a534dceb707369d69c458e09e60a7db2b8897fb5) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5130))
 - [Update container-registry to v4.40.2-gitlab](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/991bf40f76b4ea6f948765cb404f314daa0dd179) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5144))
 - [Update gitlab-runner to v0.90.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/68c3e43166a2bdcb7b50f16e185dc2773059a778) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5127))
+
+## 10.1.11 (2026-11-24)
+
+No changes.
 
 ## 10.1.10 (2026-10-28)
 
@@ -470,6 +618,10 @@ No changes.
 - [Update prometheus to v29.7.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/c51ebff848d1b22e82ee67eb3c4dc5569a5af5e2) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5070))
 - [Update helm to v4.2.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/c4a987f65aeaa012ea6f87e336aa0c92538929ba) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5071))
 - [Update ai-gateway to v0.12.0](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/c0f3f8f16cadd83232eecd4f5134270fefac0666) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5068))
+
+## 10.0.12 (2026-11-24)
+
+No changes.
 
 ## 10.0.11 (2026-10-28)
 
@@ -570,6 +722,10 @@ No changes.
 - [Breaking: Remove spamcheck subchart](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/7dababe2cefe0699131a1ce8d18b3b85c8b99641) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/5035))
 - [Breaking: Drop bundled MinIO chart](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/26820c4955e839d5c3af080307c4006951218bd6) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/4964))
 - [Breaking: Drop bundled Redis and PostgreSQL charts](https://gitlab.com/gitlab-org/charts/gitlab/-/commit/08560add29dc61dd782ceea0730ff1fdcc40e1da) ([merge request](https://gitlab.com/gitlab-org/charts/gitlab/-/merge_requests/4950))
+
+## 9.11.17 (2026-11-24)
+
+No changes.
 
 ## 9.11.16 (2026-10-29)
 

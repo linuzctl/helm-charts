@@ -13,7 +13,7 @@ dependencies:
   version: v1.21.3
 - name: prometheus
   repository: oci://ghcr.io/prometheus-community/charts
-  version: 29.40.3
+  version: 31.2.0
 - name: gitlab-runner
   repository: oci://registry.gitlab.com/charts/charts.gitlab.io/release
   version: 0.95.2
@@ -25,10 +25,10 @@ dependencies:
   version: '*.*.*'
 - name: gitlab-zoekt
   repository: oci://registry.gitlab.com/charts/charts.gitlab.io/release
-  version: 4.1.1
+  version: 4.2.1
 - name: openbao
   repository: oci://registry.gitlab.com/charts/charts.gitlab.io/release
-  version: 1.2.0
+  version: 1.2.5
 - name: traefik
   repository: https://helm.traefik.io/traefik
   version: 10.19.4
@@ -37,9 +37,9 @@ dependencies:
   version: 1.39.4
 - name: gateway-helm
   repository: oci://registry-1.docker.io/envoyproxy
-  version: 1.10.0
+  version: 1.10.1
 - name: ai-gateway
   repository: https://gitlab.com/api/v4/projects/gitlab-org%2fcharts%2fai-gateway-helm-chart/packages/helm/devel
-  version: 0.15.3
-digest: sha256:d0d51d66934575dee11c17e52735190a872d0674133862914f6720db81256976
-generated: "2026-12-08T09:38:52.527545Z"
+  version: 0.16.1
+digest: sha256:ebfdf0d2807c40f9009f65314e299cd350771f2e398c565a416827afd8c93347
+generated: "2026-12-14T14:08:41.040244205Z"

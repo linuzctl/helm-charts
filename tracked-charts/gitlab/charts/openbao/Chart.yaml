@@ -11,4 +11,4 @@ name: openbao
 sources:
 - https://gitlab.com/gitlab-org/cloud-native/charts/openbao
 type: application
-version: 1.2.0
+version: 1.2.5

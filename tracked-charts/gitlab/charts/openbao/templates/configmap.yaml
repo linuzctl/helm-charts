@@ -10,14 +10,16 @@ data:
     {
       "ui": {{ .ui }},
       "cluster_name": {{ .clusterName | default (include "openbao.fullname" $) | quote }},
-      "api_addr": {{ printf "http://[::]:%d" (.apiPort | int) | quote }},
+      "api_addr": {{ include "gitlab.openbao.url" $ | quote }},
       {{- include "openbao.logging.config" $ | nindent 6 }},
       "storage": {{- include "openbao.storage.postgresql" $ | nindent  6 }},
       {{- include "openbao.serviceRegistration.config" $ | nindent 6 }},
       "listener": {{- include "openbao.listener.config" $ | nindent 6 }},
       "telemetry": {{- include "openbao.telemetry.config" $ | nindent 6 }},
       "seal": {{- include "openbao.seal.config" $ | nindent 6 }},
+      {{- if .initialize.enabled }}
       "initialize": {{- include "openbao.initialize.config" $ | nindent 6 }},
+      {{- end }}
       "audit": {{- include "openbao.audit.config" $ | nindent 6 }},
       "cache_size": {{ $.Values.config.cacheSize }}
     }

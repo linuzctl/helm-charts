@@ -12,6 +12,6 @@ spec:
     - name: wget
       image: "{{ .Values.test.image }}"
       command: ['wget']
-      args: ['-O', '/dev/null', 'http://{{ include "ai-gateway.fullname" . }}:{{ .Values.service.port }}{{ .Values.readinessProbe.httpGet.path }}']
+      args: ['-O', '/dev/null', 'http://{{ include "ai-gateway.api.serviceName" . }}:{{ .Values.service.port }}{{ .Values.readinessProbe.httpGet.path }}']
   restartPolicy: Never
 {{- end }}
