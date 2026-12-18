@@ -49,9 +49,14 @@ spec:
         - containerPort: 8443
           name: metrics
         env:
-        {{- if .Values.bridge.enabled }}
-        - name: ENABLE_BRIDGE
+        {{- if .Values.operatorUIReconcilers.enabled }}
+        - name: ENABLE_OPERATOR_UI_RECONCILERS
           value: "true"
+        {{- end }}
+        {{- /* Values without v1beta1Reconciler, as `helm upgrade --reuse-values` passes from an older chart, keep the reconciler on. */}}
+        {{- if and .Values.v1beta1Reconciler (not .Values.v1beta1Reconciler.enabled) }}
+        - name: ENABLE_V1BETA1_RECONCILER
+          value: "false"
         {{- end }}
         {{- if not .Values.watchCluster }}
         - name: WATCH_NAMESPACE
@@ -70,11 +75,15 @@ spec:
           value: {{ include "nginx-ingress.serviceAccount.name" . }}
         - name: PROMETHEUS_SERVICE_ACCOUNT
           value: {{ include "prometheus.serviceAccount.server.name" . }}
-        {{- if .Values.bridge.enabled }}
+        {{- if .Values.operatorUIReconcilers.enabled }}
         - name: DYNAMIC_CHART_VERIFY
           value: {{ .Values.dynamicChartPull.verify | quote }}
         - name: DYNAMIC_CHART_KEYRING
           value: /etc/gitlab-operator/chart-keys/keyring.asc
+        {{- with .Values.releaseManifest.url }}
+        - name: RELEASE_MANIFEST_URL
+          value: {{ . | quote }}
+        {{- end }}
         {{- end }}
         livenessProbe:
           httpGet:
@@ -93,7 +102,7 @@ spec:
         - mountPath: /tmp/k8s-webhook-server/serving-certs
           name: cert
           readOnly: true
-        {{- if .Values.bridge.enabled }}
+        {{- if .Values.operatorUIReconcilers.enabled }}
         - mountPath: /tmp/gitlab-operator-charts
           name: dynamic-chart-cache
         # A directory mount, not a subPath one: the kubelet only updates a
@@ -109,16 +118,15 @@ spec:
         secret:
           defaultMode: 420
           secretName: webhook-server-cert
-      {{- if .Values.bridge.enabled }}
-      # The v2alpha1 GitLabCore reconciler's dynamic chart pull (see
+      {{- if .Values.operatorUIReconcilers.enabled }}
+      # The v2alpha1 reconcilers' chart pull (see
       # controllers/settings.DynamicChartCacheDirectory) caches a pulled chart
       # under /tmp/gitlab-operator-charts by default. Without a volume of its
       # own there, a manager whose containerSecurityContext sets
       # readOnlyRootFilesystem: true cannot create that directory, and every
       # pull fails. An emptyDir mount fixes that regardless of the security
-      # context, at the cost of nothing when dynamic pulling never runs. A
-      # DYNAMIC_CHART_CACHE_DIRECTORY override needs a writable mount of its
-      # own to match.
+      # context. A DYNAMIC_CHART_CACHE_DIRECTORY override needs a writable
+      # mount of its own to match.
       - name: dynamic-chart-cache
         emptyDir: {}
       # The keys a pulled chart is verified with; see chart-keys-configmap.yaml.
